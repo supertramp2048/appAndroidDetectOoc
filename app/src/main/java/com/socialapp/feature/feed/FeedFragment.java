@@ -23,10 +23,7 @@ import com.socialapp.core.network.dto.PostResource;
 import com.socialapp.core.pagination.PageLoader;
 import com.socialapp.core.prefetch.PrefetchConfig;
 import com.socialapp.core.prefetch.PrefetchEngine;
-import com.socialapp.core.prefetch.ScreenId;
 import com.socialapp.core.session.SessionManager;
-import com.socialapp.core.telemetry.LoadContext;
-import com.socialapp.core.telemetry.NavigationEvent;
 import com.socialapp.core.ui.RequireLoginBottomSheet;
 import com.socialapp.core.ui.blocks.adapter.RecyclerView120HzTuner;
 import com.socialapp.databinding.FragmentFeedBinding;
@@ -274,27 +271,15 @@ public class FeedFragment extends Fragment {
 
     private void setupSwipeRefresh() {
         binding.feedSwipeRefresh.setOnRefreshListener(() -> {
-            reloadFeed(LoadContext.Trigger.REFRESH);
+            viewModel.refresh();
             binding.feedSwipeRefresh.setRefreshing(false);
         });
 
-        binding.feedErrorState.setOnRetryClickListener(v -> reloadFeed(LoadContext.Trigger.RETRY));
-    }
-
-    private void reloadFeed(LoadContext.Trigger trigger) {
-        NavigationEvent proof = MyApplication.getAppContainer(requireContext()).getNavigationObserver()
-                .getConfirmedFeedNavigation(this, getActiveScreenId());
-        viewModel.refresh(trigger, proof);
+        binding.feedErrorState.setOnRetryClickListener(v -> viewModel.refresh());
     }
 
     private void observeViewModel() {
-        viewModel.getActiveTabLiveData().observe(getViewLifecycleOwner(), tab -> {
-            syncTabSelection(tab);
-            FragmentActivity activity = getActivity();
-            if (activity instanceof HomeActivity) {
-                ((HomeActivity) activity).onHomeScreenChanged();
-            }
-        });
+        viewModel.getActiveTabLiveData().observe(getViewLifecycleOwner(), tab -> syncTabSelection(tab));
         binding.feedEmailBanner.setupObserver(getViewLifecycleOwner());
 
         viewModel.getCategories().observe(getViewLifecycleOwner(), result -> {
@@ -313,7 +298,6 @@ public class FeedFragment extends Fragment {
                     if (!items.isEmpty() && binding != null) {
                         binding.feedRecyclerView.post(this::scheduleViewportDwellCheck);
                     }
-                    notifyContentBound();
                 }
             });
 
@@ -327,45 +311,13 @@ public class FeedFragment extends Fragment {
                 if (isListVisible) {
                     binding.feedRecyclerView.post(this::scheduleViewportDwellCheck);
                 }
-                notifyContentBound();
             });
         }
-    }
-
-    private void notifyContentBound() {
-        if (getActivity() instanceof HomeActivity) ((HomeActivity) getActivity()).onFeedContentBound(this);
-    }
-
-    public boolean isSuccessfulContentBound() {
-        if (binding == null || viewModel == null || feedAdapter == null) return false;
-        PageLoader<PostResource> loader = viewModel.getPostPageLoader();
-        PageLoader.State state = loader == null ? null : loader.getStateLiveData().getValue();
-        if (state == PageLoader.State.EMPTY) return binding.feedEmptyState.isShown();
-        return (state == PageLoader.State.LOADED || state == PageLoader.State.NO_MORE || state == PageLoader.State.LOADING_MORE)
-                && binding.feedRecyclerView.isShown() && feedAdapter.getItemCount() > 0;
-    }
-
-    public boolean hasLaidOutContent() {
-        return isSuccessfulContentBound() && (binding.feedEmptyState.isShown()
-                || binding.feedRecyclerView.findViewHolderForAdapterPosition(0) != null);
-    }
-
-    @Override
-    public void onResume() {
-        super.onResume();
-        notifyContentBound();
-    }
-
-    @Nullable
-    public ScreenId getActiveScreenId() {
-        FeedTab tab = viewModel == null ? null : viewModel.getActiveTabLiveData().getValue();
-        return tab == null ? null : tab.screenId;
     }
 
     @Override
     public void onDestroyView() {
         cancelViewportDwellCheck();
-        if (getActivity() instanceof HomeActivity) ((HomeActivity) getActivity()).onFeedViewDestroyed(this);
         super.onDestroyView();
         binding = null;
     }

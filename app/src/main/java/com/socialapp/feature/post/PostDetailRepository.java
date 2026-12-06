@@ -20,9 +20,7 @@ import com.socialapp.core.network.dto.ProfileDetailResponse;
 import com.socialapp.core.network.dto.ProfileResource;
 import com.socialapp.core.network.dto.ReportRequest;
 import com.socialapp.core.network.dto.VoteResponse;
-import com.socialapp.core.prefetch.HitType;
 import com.socialapp.core.prefetch.Repository;
-import com.socialapp.core.telemetry.LoadContext;
 import com.socialapp.core.prefetch.ScreenId;
 import com.socialapp.core.prefetch.ScreenLoadCallback;
 import com.socialapp.core.ui.blocks.adapter.BlockWarmupEngine;
@@ -51,14 +49,10 @@ public class PostDetailRepository {
         Bundle params = new Bundle();
         params.putInt("postId", postId);
 
-        Repository.load(ScreenId.POST_DETAIL, params, new Repository.RealDataLoader<PostResource>() {
+        Repository.load(ScreenId.POST_DETAIL, params, callback ->
+                fetchViaRetrofit(postId, callback), new ScreenLoadCallback<PostResource>() {
             @Override
-            public void execute(@NonNull ScreenLoadCallback<PostResource> callback, @NonNull LoadContext load) {
-                fetchViaRetrofit(postId, callback, load);
-            }
-        }, new ScreenLoadCallback<PostResource>() {
-            @Override
-            public void onLoaded(@NonNull HitType hitType, long latencyMs, @Nullable PostResource data) {
+            public void onLoaded(@Nullable PostResource data) {
                 if (data != null) {
                     warmupAndDeliver(data, resultLiveData);
                 } else {
@@ -118,12 +112,12 @@ public class PostDetailRepository {
         }
     }
 
-    private void fetchViaRetrofit(int postId, @NonNull ScreenLoadCallback<PostResource> callback, LoadContext load) {
-        apiService.getPostDetailMeasured(postId, load).enqueue(new Callback<PostDetailResponse>() {
+    private void fetchViaRetrofit(int postId, @NonNull ScreenLoadCallback<PostResource> callback) {
+        apiService.getPostDetail(postId).enqueue(new Callback<PostDetailResponse>() {
             @Override
             public void onResponse(@NonNull Call<PostDetailResponse> call, @NonNull Response<PostDetailResponse> response) {
                 if (response.isSuccessful() && response.body() != null && response.body().data != null) {
-                    callback.onLoaded(HitType.MISS, 0, response.body().data);
+                    callback.onLoaded(response.body().data);
                 } else {
                     callback.onError(new Exception(ApiErrorParser.parse(response).getMessage()));
                 }

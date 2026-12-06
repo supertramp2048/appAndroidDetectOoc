@@ -7,10 +7,8 @@ import androidx.annotation.Nullable;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
-import com.socialapp.BuildConfig;
 import com.socialapp.MyApplication;
 import com.socialapp.core.di.AppContainer;
-import com.socialapp.core.mock.FakeApi;
 import com.socialapp.core.network.ApiErrorParser;
 import com.socialapp.core.network.ApiResult;
 import com.socialapp.core.network.SocialAppApiService;
@@ -19,12 +17,9 @@ import com.socialapp.core.network.dto.CategoryResource;
 import com.socialapp.core.network.dto.PostListResponse;
 import com.socialapp.core.network.dto.PostResource;
 import com.socialapp.core.pagination.PageLoader;
-import com.socialapp.core.prefetch.HitType;
 import com.socialapp.core.prefetch.Repository;
 import com.socialapp.core.prefetch.ScreenId;
 import com.socialapp.core.prefetch.ScreenLoadCallback;
-import com.socialapp.core.telemetry.LoadContext;
-import com.socialapp.core.telemetry.NavigationEvent;
 import com.socialapp.core.ui.blocks.adapter.FeedBlockListBuilder;
 
 import java.util.Collections;
@@ -43,9 +38,6 @@ public class FeedRepository {
     }
 
     public LiveData<ApiResult<List<CategoryResource>>> getCategories() {
-        if (BuildConfig.PROFILE_FIXTURES) {
-            return new MutableLiveData<>(ApiResult.success(FakeApi.getSampleCategories()));
-        }
         MutableLiveData<ApiResult<List<CategoryResource>>> resultLiveData = new MutableLiveData<>(ApiResult.loading());
 
         apiService.getCategories().enqueue(new Callback<CategoryListResponse>() {
@@ -75,13 +67,6 @@ public class FeedRepository {
             @Nullable String query,
             @Nullable Integer userId,
             @Nullable String feed) {
-        return createPostPageFetcher(sort, category, query, userId, feed, LoadContext.Trigger.UNKNOWN, null);
-    }
-
-    PageLoader.PageFetcher<PostResource> createPostPageFetcher(
-            @Nullable String sort, @Nullable String category, @Nullable String query,
-            @Nullable Integer userId, @Nullable String feed, LoadContext.Trigger trigger,
-            @Nullable NavigationEvent navigation) {
 
         return (page, callback) -> {
             ScreenId screenId = ScreenId.FEED_NEWEST;
@@ -100,17 +85,17 @@ public class FeedRepository {
                 params.putString("query", query);
                 params.putString("feed", feed);
 
-                Repository.load(screenId, params, new Repository.RealDataLoader<List<PostResource>>() {
-                    @Override
-                    public void execute(@NonNull ScreenLoadCallback<List<PostResource>> screenCallback, @NonNull LoadContext load) {
-                        apiService.getPostsMeasured(page, 10, sort, category, query, userId, feed, load)
+                Repository.load(screenId, params, screenCallback ->
+                        apiService.getPosts(page, 10, sort, category, query, userId, feed)
                                 .enqueue(new Callback<PostListResponse>() {
                                     @Override
                                     public void onResponse(@NonNull Call<PostListResponse> call,
                                                            @NonNull Response<PostListResponse> response) {
                                         if (response.isSuccessful() && response.body() != null) {
-                                            List<PostResource> items = response.body().data != null ? response.body().data : Collections.emptyList();
-                                            screenCallback.onLoaded(HitType.MISS, 0, items);
+                                            List<PostResource> items = response.body().data != null
+                                                    ? response.body().data
+                                                    : Collections.emptyList();
+                                            screenCallback.onLoaded(items);
                                         } else {
                                             screenCallback.onError(new Exception(ApiErrorParser.parse(response).getMessage()));
                                         }
@@ -121,11 +106,9 @@ public class FeedRepository {
                                         if (call.isCanceled()) screenCallback.onCancelled(t);
                                         else screenCallback.onError(t);
                                     }
-                                });
-                    }
-                }, new ScreenLoadCallback<List<PostResource>>() {
+                                }), new ScreenLoadCallback<List<PostResource>>() {
                     @Override
-                    public void onLoaded(@NonNull HitType hitType, long latencyMs, @Nullable List<PostResource> data) {
+                    public void onLoaded(@Nullable List<PostResource> data) {
                         List<PostResource> items = data != null ? data : Collections.emptyList();
                         warmupFeedPostsL1(items);
                         callback.onSuccess(new PageLoader.PageResult<>(items, 1, items.size() >= 10));
@@ -135,7 +118,7 @@ public class FeedRepository {
                     public void onError(@NonNull Throwable error) {
                         callback.onError(ApiErrorParser.parseThrowable(error));
                     }
-                }, trigger, navigation);
+                });
             } else {
                 apiService.getPosts(page, 10, sort, category, query, userId, feed)
                         .enqueue(new Callback<PostListResponse>() {

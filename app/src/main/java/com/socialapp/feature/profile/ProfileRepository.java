@@ -20,9 +20,7 @@ import com.socialapp.core.network.dto.ReportRequest;
 import com.socialapp.core.network.dto.UserResource;
 import com.socialapp.core.network.dto.UserSearchResponse;
 import com.socialapp.core.pagination.PageLoader;
-import com.socialapp.core.prefetch.HitType;
 import com.socialapp.core.prefetch.Repository;
-import com.socialapp.core.telemetry.LoadContext;
 import com.socialapp.core.prefetch.ScreenId;
 import com.socialapp.core.prefetch.ScreenLoadCallback;
 import com.socialapp.core.ui.blocks.adapter.FeedBlockListBuilder;
@@ -49,14 +47,12 @@ public class ProfileRepository {
         Bundle params = new Bundle();
         params.putInt("userId", userId);
 
-        Repository.load(ScreenId.PROFILE, params, new Repository.RealDataLoader<ProfileResource>() {
-            @Override
-            public void execute(@NonNull ScreenLoadCallback<ProfileResource> callback, @NonNull LoadContext load) {
-                apiService.getProfileMeasured(userId, load).enqueue(new Callback<ProfileDetailResponse>() {
+        Repository.load(ScreenId.PROFILE, params, callback ->
+                apiService.getProfile(userId).enqueue(new Callback<ProfileDetailResponse>() {
                     @Override
                     public void onResponse(@NonNull Call<ProfileDetailResponse> call, @NonNull Response<ProfileDetailResponse> response) {
                         if (response.isSuccessful() && response.body() != null) {
-                            callback.onLoaded(HitType.MISS, 0, response.body().getProfile());
+                            callback.onLoaded(response.body().getProfile());
                         } else {
                             callback.onError(new Exception(ApiErrorParser.parse(response).getMessage()));
                         }
@@ -67,11 +63,9 @@ public class ProfileRepository {
                         if (call.isCanceled()) callback.onCancelled(t);
                         else callback.onError(t);
                     }
-                });
-            }
-        }, new ScreenLoadCallback<ProfileResource>() {
+                }), new ScreenLoadCallback<ProfileResource>() {
             @Override
-            public void onLoaded(@NonNull HitType hitType, long latencyMs, @Nullable ProfileResource data) {
+            public void onLoaded(@Nullable ProfileResource data) {
                 if (data != null) {
                     resultLiveData.setValue(ApiResult.success(data));
                 } else {

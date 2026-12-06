@@ -11,8 +11,6 @@ import com.socialapp.core.network.dto.CategoryResource;
 import com.socialapp.core.network.dto.PostResource;
 import com.socialapp.core.pagination.PageLoader;
 import com.socialapp.core.prefetch.ScreenId;
-import com.socialapp.core.telemetry.LoadContext;
-import com.socialapp.core.telemetry.NavigationEvent;
 
 import java.util.List;
 import java.util.Locale;
@@ -68,18 +66,17 @@ public class FeedViewModel extends ViewModel {
         this.repository = repository;
         this.activeTabLiveData = new MutableLiveData<>(initialTab);
 
-        this.postPageLoader = new PageLoader<>(postFetcher(LoadContext.Trigger.UNKNOWN, null), post -> post.id);
-        refresh(LoadContext.Trigger.INITIAL, null);
+        this.postPageLoader = new PageLoader<>(postFetcher(), post -> post.id);
+        postPageLoader.refresh();
     }
 
-    private PageLoader.PageFetcher<PostResource> postFetcher(LoadContext.Trigger trigger,
-                                                           @Nullable NavigationEvent navigation) {
+    private PageLoader.PageFetcher<PostResource> postFetcher() {
         return (page, callback) -> {
             FeedTab activeTab = activeTabLiveData.getValue() != null ? activeTabLiveData.getValue() : FeedTab.NEWEST;
             CategoryResource category = activeCategoryLiveData.getValue();
             String categoryParam = category != null ? String.valueOf(category.id) : null;
             repository.createPostPageFetcher(activeTab.sort, categoryParam, searchQueryLiveData.getValue(), null,
-                    activeTab.feed, trigger, navigation).fetch(page, callback);
+                    activeTab.feed).fetch(page, callback);
         };
     }
 
@@ -111,10 +108,6 @@ public class FeedViewModel extends ViewModel {
         if (postPageLoader != null) {
             postPageLoader.refresh();
         }
-    }
-
-    void refresh(LoadContext.Trigger trigger, @Nullable NavigationEvent navigation) {
-        postPageLoader.refresh(postFetcher(trigger, navigation));
     }
 
     public void loadNext() {

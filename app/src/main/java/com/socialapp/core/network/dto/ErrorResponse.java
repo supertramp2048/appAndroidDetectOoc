@@ -9,6 +9,9 @@ public class ErrorResponse {
     @SerializedName("message")
     public String message;
 
+    @SerializedName("error")
+    public String error;
+
     @SerializedName("errors")
     public Map<String, List<String>> errors;
 }

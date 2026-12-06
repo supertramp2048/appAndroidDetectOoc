@@ -3,16 +3,14 @@ package com.socialapp.feature.post;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
-import android.os.SystemClock;
 import android.view.View;
 import android.widget.PopupMenu;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AppCompatActivity;
 import androidx.browser.customtabs.CustomTabsIntent;
-import androidx.core.view.OneShotPreDrawListener;
-import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -22,10 +20,7 @@ import com.socialapp.core.di.AppContainer;
 import com.socialapp.core.navigation.Navigator;
 import com.socialapp.core.network.dto.PostResource;
 import com.socialapp.core.network.dto.UserResource;
-import com.socialapp.core.prefetch.ScreenId;
 import com.socialapp.core.session.SessionManager;
-import com.socialapp.core.telemetry.NavigationTiming;
-import com.socialapp.core.telemetry.TelemetryActivity;
 import com.socialapp.core.ui.ReportSheetBottomSheet;
 import com.socialapp.core.ui.blocks.adapter.HighRefreshRateHelper;
 import com.socialapp.core.ui.blocks.adapter.PostDetailBlockAssembler;
@@ -46,7 +41,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * - Off-main-thread StaticLayout precomputation + API 29+ RenderNode caching in body blocks
  * - Partial DiffUtil payloads for Follow and Vote state changes with zero body rebinds
  */
-public class PostDetailActivity extends TelemetryActivity {
+public class PostDetailActivity extends AppCompatActivity {
 
     public static final String EXTRA_POST_ID = "EXTRA_POST_ID";
 
@@ -56,11 +51,8 @@ public class PostDetailActivity extends TelemetryActivity {
     private AppContainer appContainer;
     private UnifiedBlockAdapter unifiedBlockAdapter;
     private int postId = -1;
-    private NavigationTiming contentTiming;
     private long contentRevision;
     private boolean awaitingArticle;
-    private boolean contentReady;
-    private boolean fullyDrawnReported;
 
     private final AtomicInteger renderGeneration = new AtomicInteger(0);
     @Nullable
@@ -83,10 +75,6 @@ public class PostDetailActivity extends TelemetryActivity {
         sessionManager = appContainer.getSessionManager();
 
         if (getIntent() != null) {
-            if (savedInstanceState == null && getIntent().hasExtra(Navigator.EXTRA_CONTENT_REQUEST_MS)) {
-                contentTiming = new NavigationTiming(getIntent().getLongExtra(Navigator.EXTRA_CONTENT_REQUEST_MS, 0));
-            }
-            getIntent().removeExtra(Navigator.EXTRA_CONTENT_REQUEST_MS);
             postId = getIntent().getIntExtra(EXTRA_POST_ID, -1);
             if (postId == -1 && getIntent().getData() != null) {
                 Uri data = getIntent().getData();
@@ -308,40 +296,6 @@ public class PostDetailActivity extends TelemetryActivity {
     private void resetContentMeasurement() {
         contentRevision++;
         awaitingArticle = false;
-        contentReady = false;
-    }
-
-    private void scheduleContentMeasurement() {
-        NavigationTiming timing = contentTiming;
-        if (!contentReady || (timing == null && fullyDrawnReported)) return;
-        View content = binding.postDetailRecyclerView;
-        if (!content.isAttachedToWindow()) {
-            content.post(this::scheduleContentMeasurement);
-            return;
-        }
-        long revision = contentRevision;
-        OneShotPreDrawListener.add(content, () -> content.post(() -> {
-            if (contentRevision != revision || !contentReady || !content.isShown()
-                    || binding.postDetailLoadingSkeleton.getVisibility() == View.VISIBLE
-                    || unifiedBlockAdapter.getItemCount() <= 0
-                    || binding.postDetailRecyclerView.getChildCount() <= 0
-                    || isFinishing() || isDestroyed()
-                    || !getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.RESUMED)) {
-                return;
-            }
-            if (!fullyDrawnReported) {
-                fullyDrawnReported = true;
-                reportFullyDrawn();
-            }
-            if (timing == null || timing != contentTiming) return;
-            long now = SystemClock.elapsedRealtime();
-            if (!timing.markReady(now)) return;
-            contentTiming = null;
-            AppContainer app = MyApplication.getAppContainer(this);
-            app.getPerformanceTelemetry().contentReady(ScreenId.POST_DETAIL, timing,
-                    app.getNavigationObserver().getContentNavigation(this, ScreenId.POST_DETAIL, timing.startedAtMs), now);
-        }));
-        content.invalidate();
     }
 
     private void bindPostData(@NonNull PostResource post) {
@@ -426,8 +380,6 @@ public class PostDetailActivity extends TelemetryActivity {
                     || contentRevision != submitRevision) {
                 return;
             }
-            contentReady = true;
-            scheduleContentMeasurement();
             updateReadingProgress();
         });
     }
@@ -485,12 +437,6 @@ public class PostDetailActivity extends TelemetryActivity {
         intent.putExtra(Intent.EXTRA_SUBJECT, post.title);
         intent.putExtra(Intent.EXTRA_TEXT, shareContent);
         startActivity(Intent.createChooser(intent, "Chia sẻ bài viết qua"));
-    }
-
-    @Override
-    protected void onResume() {
-        super.onResume();
-        scheduleContentMeasurement();
     }
 
     @Override

@@ -1,0 +1,3 @@
+sdk.dir=C\:\\Users\\<YOUR_USER>\\AppData\\Local\\Android\\Sdk
+PUSHER_APP_KEY=your_pusher_app_key
+PUSHER_APP_CLUSTER=ap1

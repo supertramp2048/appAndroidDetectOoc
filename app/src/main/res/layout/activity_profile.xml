@@ -121,20 +121,41 @@
                             tools:text="TÁC GIẢ" />
                     </LinearLayout>
 
-                    <!-- Follow Button: Modern Editorial 4dp -->
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_follow_user"
-                        android:layout_width="150dp"
-                        android:layout_height="40dp"
+                    <!-- Follow & Message Actions -->
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
-                        android:text="Theo dõi"
-                        android:textAllCaps="true"
-                        android:textColor="@color/white"
-                        android:textSize="12sp"
-                        android:textStyle="bold"
-                        app:backgroundTint="@color/app_primary"
-                        app:cornerRadius="4dp"
-                        app:elevation="0dp" />
+                        android:gravity="center"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_follow_user"
+                            android:layout_width="140dp"
+                            android:layout_height="40dp"
+                            android:text="Theo dõi"
+                            android:textAllCaps="true"
+                            android:textColor="@color/white"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            app:backgroundTint="@color/app_primary"
+                            app:cornerRadius="4dp"
+                            app:elevation="0dp" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_message_user"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="132dp"
+                            android:layout_height="40dp"
+                            android:layout_marginStart="10dp"
+                            android:text="@string/chat_action_message"
+                            android:textAllCaps="true"
+                            android:textColor="@color/app_primary"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            app:cornerRadius="4dp"
+                            app:strokeColor="@color/app_primary" />
+                    </LinearLayout>
                 </LinearLayout>
 
                 <!-- Hairline Divider Above Stats -->

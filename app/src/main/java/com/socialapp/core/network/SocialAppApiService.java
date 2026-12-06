@@ -6,14 +6,21 @@ import com.socialapp.core.network.dto.CategoryListResponse;
 import com.socialapp.core.network.dto.CategoryResource;
 import com.socialapp.core.network.dto.CommentListResponse;
 import com.socialapp.core.network.dto.CommentSingleResponse;
+import com.socialapp.core.network.dto.ConversationListResponse;
 import com.socialapp.core.network.dto.LoginRequest;
+import com.socialapp.core.network.dto.MessageListResponse;
+import com.socialapp.core.network.dto.MessageResource;
 import com.socialapp.core.network.dto.PostDetailResponse;
 import com.socialapp.core.network.dto.PostListResponse;
 import com.socialapp.core.network.dto.ProfileDetailResponse;
 import com.socialapp.core.network.dto.ProfileResource;
 import com.socialapp.core.network.dto.RegisterRequest;
 import com.socialapp.core.network.dto.ReportRequest;
+import com.socialapp.core.network.dto.SendMessageRequest;
 import com.socialapp.core.network.dto.SettingResource;
+import com.socialapp.core.network.dto.TypingRequest;
+import com.socialapp.core.network.dto.UpdateReadMessageRequest;
+import com.socialapp.core.network.dto.UpdateReadResponse;
 import com.socialapp.core.network.dto.UserDetailResponse;
 import com.socialapp.core.network.dto.UserResource;
 import com.socialapp.core.network.dto.UserSearchResponse;
@@ -24,7 +31,6 @@ import java.util.Map;
 
 import okhttp3.MultipartBody;
 import okhttp3.ResponseBody;
-import com.socialapp.core.telemetry.LoadContext;
 import retrofit2.Call;
 import retrofit2.http.Body;
 import retrofit2.http.DELETE;
@@ -37,7 +43,6 @@ import retrofit2.http.PUT;
 import retrofit2.http.Part;
 import retrofit2.http.Path;
 import retrofit2.http.Query;
-import retrofit2.http.Tag;
 
 public interface SocialAppApiService {
 
@@ -79,23 +84,8 @@ public interface SocialAppApiService {
             @Query("feed") String feed
     );
 
-    @GET("api/posts")
-    Call<PostListResponse> getPostsMeasured(
-            @Query("page") Integer page,
-            @Query("limit") Integer limit,
-            @Query("sort") String sort,
-            @Query("category") String category,
-            @Query("q") String query,
-            @Query("user_id") Integer userId,
-            @Query("feed") String feed,
-            @Tag LoadContext load
-    );
-
     @GET("api/posts/{id}")
     Call<PostDetailResponse> getPostDetail(@Path("id") int postId);
-
-    @GET("api/posts/{id}")
-    Call<PostDetailResponse> getPostDetailMeasured(@Path("id") int postId, @Tag LoadContext load);
 
     @POST("api/posts")
     Call<PostDetailResponse> createPost(@Body Map<String, Object> body);
@@ -119,9 +109,6 @@ public interface SocialAppApiService {
     @GET("api/posts/{id}/comments")
     Call<CommentListResponse> getComments(@Path("id") int postId, @Query("page") Integer page, @Query("limit") Integer limit);
 
-    @GET("api/posts/{id}/comments")
-    Call<CommentListResponse> getCommentsMeasured(@Path("id") int postId, @Query("page") Integer page, @Query("limit") Integer limit, @Tag LoadContext load);
-
     @GET("api/comments/{id}/replies")
     Call<CommentListResponse> getCommentReplies(@Path("id") int commentId, @Query("page") Integer page);
 
@@ -140,9 +127,6 @@ public interface SocialAppApiService {
     // Profiles & Users
     @GET("api/profiles/{user}")
     Call<ProfileDetailResponse> getProfile(@Path("user") int userId);
-
-    @GET("api/profiles/{user}")
-    Call<ProfileDetailResponse> getProfileMeasured(@Path("user") int userId, @Tag LoadContext load);
 
     @GET("api/profiles/{user}/followers")
     Call<UserSearchResponse> getFollowers(@Path("user") int userId, @Query("page") Integer page);
@@ -194,4 +178,27 @@ public interface SocialAppApiService {
     @Multipart
     @POST("api/image-upload")
     Call<Map<String, String>> uploadImage(@Part MultipartBody.Part file);
+
+    // Realtime Chat
+    @GET("realtime/conversations")
+    Call<ConversationListResponse> getConversations(
+            @Query("page") Integer page,
+            @Query("per_page") Integer perPage
+    );
+
+    @GET("realtime/messages/{receiverId}")
+    Call<MessageListResponse> getMessages(
+            @Path("receiverId") int receiverId,
+            @Query("page") Integer page,
+            @Query("per_page") Integer perPage
+    );
+
+    @POST("realtime/sendmessage")
+    Call<MessageResource> sendMessage(@Body SendMessageRequest request);
+
+    @POST("realtime/updateReadMessageForReceiver")
+    Call<UpdateReadResponse> updateReadMessage(@Body UpdateReadMessageRequest request);
+
+    @POST("realtime/chat/typing")
+    Call<ResponseBody> sendTyping(@Body TypingRequest request);
 }

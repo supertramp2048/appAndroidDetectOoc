@@ -8,6 +8,7 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
@@ -21,12 +22,11 @@ import com.socialapp.core.network.dto.UserResource;
 import com.socialapp.core.pagination.PageLoader;
 import com.socialapp.core.session.SessionManager;
 import com.socialapp.core.ui.ReportSheetBottomSheet;
-import com.socialapp.core.telemetry.TelemetryActivity;
 import com.socialapp.core.ui.blocks.adapter.RecyclerView120HzTuner;
 import com.socialapp.databinding.ActivityProfileBinding;
 import com.socialapp.feature.feed.FeedAdapter;
 
-public class ProfileActivity extends TelemetryActivity {
+public class ProfileActivity extends AppCompatActivity {
 
     public static final String EXTRA_USER_ID = "EXTRA_USER_ID";
 
@@ -35,6 +35,8 @@ public class ProfileActivity extends TelemetryActivity {
     private SessionManager sessionManager;
     private FeedAdapter userPostsAdapter;
     private int userId = -1;
+    @Nullable
+    private ProfileResource loadedProfile;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -80,6 +82,19 @@ public class ProfileActivity extends TelemetryActivity {
                 viewModel.toggleFollow();
             } else {
                 sessionManager.requireLogin(() -> viewModel.toggleFollow(), this);
+            }
+        });
+
+        binding.btnMessageUser.setOnClickListener(v -> {
+            String peerName = loadedProfile != null ? loadedProfile.getName() : null;
+            String peerAvatar = loadedProfile != null ? loadedProfile.getAvatarUrl() : null;
+            if (sessionManager.isLoggedIn()) {
+                Navigator.navigateToChatRoom(this, userId, peerName, peerAvatar);
+            } else {
+                sessionManager.requireLogin(
+                        () -> Navigator.navigateToChatRoom(this, userId, peerName, peerAvatar),
+                        this
+                );
             }
         });
 
@@ -143,6 +158,7 @@ public class ProfileActivity extends TelemetryActivity {
     }
 
     private void bindProfileData(@NonNull ProfileResource profile) {
+        this.loadedProfile = profile;
         String profileName = profile.getName();
         binding.profileNameText.setText(profileName != null ? profileName : "Thành viên");
         binding.profileAvatar.loadAvatar(profile.getAvatarUrl());
@@ -158,9 +174,11 @@ public class ProfileActivity extends TelemetryActivity {
         UserResource currentUser = sessionManager.getCurrentUser();
         if (currentUser != null && currentUser.id == profile.getId()) {
             binding.btnFollowUser.setVisibility(View.GONE);
+            binding.btnMessageUser.setVisibility(View.GONE);
             binding.btnProfileOverflowMenu.setVisibility(View.GONE);
         } else {
             binding.btnFollowUser.setVisibility(View.VISIBLE);
+            binding.btnMessageUser.setVisibility(View.VISIBLE);
             binding.btnProfileOverflowMenu.setVisibility(View.VISIBLE);
         }
 

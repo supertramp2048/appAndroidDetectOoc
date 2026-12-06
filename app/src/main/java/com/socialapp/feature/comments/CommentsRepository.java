@@ -17,9 +17,7 @@ import com.socialapp.core.network.dto.CommentResource;
 import com.socialapp.core.network.dto.CommentSingleResponse;
 import com.socialapp.core.network.dto.ReportRequest;
 import com.socialapp.core.pagination.PageLoader;
-import com.socialapp.core.prefetch.HitType;
 import com.socialapp.core.prefetch.Repository;
-import com.socialapp.core.telemetry.LoadContext;
 import com.socialapp.core.prefetch.ScreenId;
 import com.socialapp.core.prefetch.ScreenLoadCallback;
 import com.socialapp.core.ui.blocks.model.CommentBlock;
@@ -51,15 +49,13 @@ public class CommentsRepository {
                 Bundle params = new Bundle();
                 params.putInt("postId", postId);
 
-                Repository.load(ScreenId.COMMENTS, params, new Repository.RealDataLoader<List<CommentResource>>() {
-                    @Override
-                    public void execute(@NonNull ScreenLoadCallback<List<CommentResource>> screenCallback, @NonNull LoadContext load) {
-                        apiService.getCommentsMeasured(postId, page, 10, load).enqueue(new Callback<CommentListResponse>() {
+                Repository.load(ScreenId.COMMENTS, params, screenCallback ->
+                        apiService.getComments(postId, page, 10).enqueue(new Callback<CommentListResponse>() {
                             @Override
                             public void onResponse(@NonNull Call<CommentListResponse> call, @NonNull Response<CommentListResponse> response) {
                                 if (response.isSuccessful() && response.body() != null) {
                                     List<CommentResource> items = response.body().data != null ? response.body().data : Collections.emptyList();
-                                    screenCallback.onLoaded(HitType.MISS, 0, items);
+                                    screenCallback.onLoaded(items);
                                 } else {
                                     screenCallback.onError(new Exception(ApiErrorParser.parse(response).getMessage()));
                                 }
@@ -70,11 +66,9 @@ public class CommentsRepository {
                                     if (call.isCanceled()) screenCallback.onCancelled(t);
                                     else screenCallback.onError(t);
                             }
-                        });
-                    }
-                }, new ScreenLoadCallback<List<CommentResource>>() {
+                        }), new ScreenLoadCallback<List<CommentResource>>() {
                     @Override
-                    public void onLoaded(@NonNull HitType hitType, long latencyMs, @Nullable List<CommentResource> data) {
+                    public void onLoaded(@Nullable List<CommentResource> data) {
                         List<CommentResource> items = data != null ? data : Collections.emptyList();
                         warmupCommentsL1(items, 0);
                         callback.onSuccess(new PageLoader.PageResult<>(items, 1, items.size() >= 10));

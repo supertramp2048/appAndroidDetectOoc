@@ -6,6 +6,7 @@
     @com.google.gson.annotations.SerializedName <fields>;
 }
 -keep class com.socialapp.core.network.dto.** { *; }
+-keep class com.socialapp.core.realtime.** { *; }
 -keep class com.socialapp.feature.factcheck.ChatRequest { *; }
 -keep class com.socialapp.feature.factcheck.ChatResponse { *; }
 -keep class com.socialapp.feature.factcheck.ChatResponse$* { *; }
@@ -15,6 +16,12 @@
 # Preserve Retrofit service interfaces
 -keep,allowobfuscation,allowshrinking interface com.socialapp.core.network.SocialAppApiService { *; }
 -keep,allowobfuscation,allowshrinking interface com.socialapp.core.network.FactCheckApiService { *; }
+
+# Preserve Pusher Java Client
+-keep class com.pusher.client.** { *; }
+-dontwarn com.pusher.client.**
+-dontwarn org.java_websocket.**
+-dontwarn org.slf4j.**
 
 # Preserve WebView JavascriptInterface methods
 -keepclassmembers class * {
@@ -29,16 +36,3 @@
     public <init>(android.content.Context, android.util.AttributeSet);
     public <init>(android.content.Context, android.util.AttributeSet, int);
 }
-
-# Preserve androidx.profileinstaller startup initializer
--keep class androidx.profileinstaller.** { *; }
-
-# Preserve Gson-serialized Prefetch & Replay experiment models
--keep class com.socialapp.core.prefetch.ReplayResult { *; }
--keep class com.socialapp.core.prefetch.ReplayResult$* { *; }
--keep class com.socialapp.core.prefetch.PrefetchEngine$Policy { *; }
--keep class com.socialapp.core.prefetch.PrefetchEngine$NetworkProfile { *; }
--keep class com.socialapp.core.prefetch.PrefetchEngine$P5Mode { *; }
--keep class com.socialapp.core.prefetch.PrefetchEngine$LambdaSnapshot { *; }
--keep class com.socialapp.core.prefetch.AdaptiveLambdaController$Reason { *; }
--keep class com.socialapp.core.prefetch.ScreenId { *; }

@@ -35,7 +35,14 @@ public final class ApiErrorParser {
             }
         }
 
-        String serverMessage = errorResponse != null ? errorResponse.message : null;
+        String serverMessage = null;
+        if (errorResponse != null) {
+            if (errorResponse.message != null && !errorResponse.message.trim().isEmpty()) {
+                serverMessage = errorResponse.message;
+            } else if (errorResponse.error != null && !errorResponse.error.trim().isEmpty()) {
+                serverMessage = errorResponse.error;
+            }
+        }
 
         switch (code) {
             case 401:

@@ -4,15 +4,14 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
-import android.os.SystemClock;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.socialapp.R;
-import com.socialapp.core.prefetch.ScreenId;
 import com.socialapp.feature.auth.AuthActivity;
+import com.socialapp.feature.chat.ChatRoomActivity;
 import com.socialapp.feature.comments.CommentsActivity;
 import com.socialapp.feature.compose.ComposeActivity;
 import com.socialapp.feature.factcheck.FactCheckHelperActivity;
@@ -24,11 +23,10 @@ import com.socialapp.feature.settings.SettingsActivity;
 
 public class Navigator {
 
-    public static final String EXTRA_REPLAY_REQUEST_ID = "EXTRA_REPLAY_REQUEST_ID";
-    public static final String EXTRA_CONTENT_REQUEST_MS = "EXTRA_CONTENT_REQUEST_MS";
     public static final String ROUTE_HOME = "home";
     public static final String ROUTE_FACTCHECK = "factcheck";
     public static final String ROUTE_SEARCH = "search";
+    public static final String ROUTE_CHAT = "chat";
     public static final String ROUTE_PROFILE = "profile";
     public static final String ROUTE_LOGIN = "login";
     public static final String ROUTE_REGISTER = "register";
@@ -39,17 +37,13 @@ public class Navigator {
     public static final String ROUTE_ADMIN = "admin";
 
     public static void navigateTo(@NonNull Context context, @NonNull String route) {
-        navigateTo(context, route, 0);
-    }
-
-    private static void navigateTo(@NonNull Context context, @NonNull String route, long replayRequestId) {
         if (route.startsWith("http://") || route.startsWith("https://")) {
             try {
                 Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(route));
                 if (!(context instanceof Activity)) {
                     intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 }
-                launch(context, intent, replayRequestId);
+                context.startActivity(intent);
             } catch (Exception e) {
                 Toast.makeText(context, "Không thể mở liên kết", Toast.LENGTH_SHORT).show();
             }
@@ -67,7 +61,7 @@ public class Navigator {
             if (!(context instanceof Activity)) {
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             }
-            launch(context, intent, replayRequestId);
+            context.startActivity(intent);
             return;
         }
 
@@ -78,7 +72,18 @@ public class Navigator {
             if (!(context instanceof Activity)) {
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             }
-            launch(context, intent, replayRequestId);
+            context.startActivity(intent);
+            return;
+        }
+
+        if (ROUTE_CHAT.equalsIgnoreCase(route)) {
+            Intent intent = new Intent(context, HomeActivity.class);
+            intent.putExtra(HomeActivity.EXTRA_NAV_DESTINATION, R.id.nav_chat);
+            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            if (!(context instanceof Activity)) {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            }
+            context.startActivity(intent);
             return;
         }
 
@@ -89,7 +94,7 @@ public class Navigator {
             if (!(context instanceof Activity)) {
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             }
-            launch(context, intent, replayRequestId);
+            context.startActivity(intent);
             return;
         }
 
@@ -100,7 +105,7 @@ public class Navigator {
             if (!(context instanceof Activity)) {
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             }
-            launch(context, intent, replayRequestId);
+            context.startActivity(intent);
             return;
         }
 
@@ -110,7 +115,7 @@ public class Navigator {
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             }
             intent.putExtra(AuthActivity.EXTRA_SCREEN, AuthActivity.SCREEN_LOGIN);
-            launch(context, intent, replayRequestId);
+            context.startActivity(intent);
             return;
         }
 
@@ -120,7 +125,7 @@ public class Navigator {
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             }
             intent.putExtra(AuthActivity.EXTRA_SCREEN, AuthActivity.SCREEN_REGISTER);
-            launch(context, intent, replayRequestId);
+            context.startActivity(intent);
             return;
         }
 
@@ -130,7 +135,7 @@ public class Navigator {
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             }
             intent.putExtra(AuthActivity.EXTRA_SCREEN, AuthActivity.SCREEN_FORGOT_PASSWORD);
-            launch(context, intent, replayRequestId);
+            context.startActivity(intent);
             return;
         }
 
@@ -140,7 +145,7 @@ public class Navigator {
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             }
             intent.putExtra(AuthActivity.EXTRA_SCREEN, AuthActivity.SCREEN_RESET_PASSWORD);
-            launch(context, intent, replayRequestId);
+            context.startActivity(intent);
             return;
         }
 
@@ -149,7 +154,7 @@ public class Navigator {
             if (!(context instanceof Activity)) {
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             }
-            launch(context, intent, replayRequestId);
+            context.startActivity(intent);
             return;
         }
 
@@ -174,7 +179,7 @@ public class Navigator {
                 intent.putExtra("IMAGE_URL", imageUrl);
                 intent.putExtra("POST_ID", postId);
                 intent.putExtra("CAPTION", caption);
-                launch(context, intent, replayRequestId);
+                context.startActivity(intent);
                 return;
             }
         }
@@ -191,7 +196,7 @@ public class Navigator {
                     }
                     intent.putExtra(UserListActivity.EXTRA_USER_ID, userId);
                     intent.putExtra(UserListActivity.EXTRA_LIST_TYPE, UserListActivity.TYPE_FOLLOWERS);
-                    launch(context, intent, replayRequestId);
+                    context.startActivity(intent);
                     return;
                 } catch (Exception ignored) {
                 }
@@ -207,7 +212,7 @@ public class Navigator {
                     }
                     intent.putExtra(UserListActivity.EXTRA_USER_ID, userId);
                     intent.putExtra(UserListActivity.EXTRA_LIST_TYPE, UserListActivity.TYPE_FOLLOWING);
-                    launch(context, intent, replayRequestId);
+                    context.startActivity(intent);
                     return;
                 } catch (Exception ignored) {
                 }
@@ -221,7 +226,7 @@ public class Navigator {
                     intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 }
                 intent.putExtra(ProfileActivity.EXTRA_USER_ID, userId);
-                launch(context, intent, replayRequestId);
+                context.startActivity(intent);
                 return;
             } catch (Exception ignored) {
             }
@@ -239,7 +244,7 @@ public class Navigator {
                         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                     }
                     intent.putExtra(CommentsActivity.EXTRA_POST_ID, postId);
-                    launch(context, intent, replayRequestId);
+                    context.startActivity(intent);
                     return;
                 } catch (Exception ignored) {
                 }
@@ -254,7 +259,7 @@ public class Navigator {
                         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                     }
                     intent.putExtra(ComposeActivity.EXTRA_POST_ID, postId);
-                    launch(context, intent, replayRequestId);
+                    context.startActivity(intent);
                     return;
                 } catch (Exception ignored) {
                 }
@@ -271,20 +276,19 @@ public class Navigator {
                     intent.putExtra(ComposeActivity.EXTRA_PREFILL_IMAGE, uri.getQueryParameter("imageUrl"));
                     intent.putExtra(ComposeActivity.EXTRA_PREFILL_BODY, uri.getQueryParameter("body"));
                 }
-                launch(context, intent, replayRequestId);
+                context.startActivity(intent);
                 return;
             }
 
             try {
                 int postId = Integer.parseInt(pathPart);
                 Intent intent = new Intent(context, PostDetailActivity.class);
-                intent.putExtra(EXTRA_CONTENT_REQUEST_MS, SystemClock.elapsedRealtime());
                 intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
                 if (!(context instanceof Activity)) {
                     intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 }
                 intent.putExtra(PostDetailActivity.EXTRA_POST_ID, postId);
-                launch(context, intent, replayRequestId);
+                context.startActivity(intent);
                 return;
             } catch (Exception e) {
                 Toast.makeText(context, "Lỗi mở bài viết: " + e.getMessage(), Toast.LENGTH_SHORT).show();
@@ -293,21 +297,6 @@ public class Navigator {
         }
 
         Toast.makeText(context, "Đang mở: " + route, Toast.LENGTH_SHORT).show();
-    }
-
-    public static void navigateToScreen(@NonNull Context context, @NonNull ScreenId screenId) {
-        navigateTo(context, screenId.getDefaultRoute());
-    }
-
-    public static void navigateToReplayScreen(@NonNull Context context, @NonNull ScreenId screenId, long requestId) {
-        navigateTo(context, screenId.getDefaultRoute(), requestId);
-    }
-
-    private static void launch(Context context, Intent intent, long replayRequestId) {
-        if (replayRequestId != 0) {
-            intent.putExtra(EXTRA_REPLAY_REQUEST_ID, replayRequestId);
-        }
-        context.startActivity(intent);
     }
 
     public static void navigateToPostDetail(@NonNull Context context, int postId) {
@@ -329,5 +318,21 @@ public class Navigator {
 
     public static void navigateToUserProfile(@NonNull Context context, int userId) {
         navigateTo(context, "profile/" + userId);
+    }
+
+    public static void navigateToChatRoom(
+            @NonNull Context context,
+            int peerUserId,
+            @Nullable String peerName,
+            @Nullable String peerAvatarUrl
+    ) {
+        Intent intent = new Intent(context, ChatRoomActivity.class);
+        if (!(context instanceof Activity)) {
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        }
+        intent.putExtra(ChatRoomActivity.EXTRA_PEER_USER_ID, peerUserId);
+        intent.putExtra(ChatRoomActivity.EXTRA_PEER_NAME, peerName);
+        intent.putExtra(ChatRoomActivity.EXTRA_PEER_AVATAR, peerAvatarUrl);
+        context.startActivity(intent);
     }
 }

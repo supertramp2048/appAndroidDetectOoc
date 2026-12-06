@@ -1,14 +1,24 @@
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.androidx.baselineprofile)
 }
+
+def localProps = new Properties()
+def localPropsFile = rootProject.file('local.properties')
+if (localPropsFile.exists()) {
+    localPropsFile.withInputStream { stream -> localProps.load(stream) }
+}
+
+def toBuildConfigString = { String value ->
+    def safe = (value ?: '').replace('\\', '\\\\').replace('"', '\\"')
+    return "\"${safe}\""
+}
+
+def pusherAppKey = localProps.getProperty('PUSHER_APP_KEY', '')
+def pusherAppCluster = localProps.getProperty('PUSHER_APP_CLUSTER', 'ap1')
 
 android {
     namespace 'com.socialapp'
     compileSdk 36
-    if (providers.gradleProperty("benchmarkReplayFeedback").orNull == "true") {
-        testBuildType "benchmarkRelease"
-    }
 
     defaultConfig {
         applicationId "com.socialapp"
@@ -17,49 +27,17 @@ android {
         targetSdk 36
         versionCode 1
         versionName "1.0"
-        buildConfigField "boolean", "PROFILE_FIXTURES", "false"
         buildConfigField "String", "BASE_URL", '"https://socialappbe-8tjc.onrender.com"'
         buildConfigField "String", "FACTCHECK_BASE_URL", '"https://kiendao744-backend-ooc.hf.space/api/v1/"'
-
-        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField "String", "PUSHER_APP_KEY", toBuildConfigString(pusherAppKey)
+        buildConfigField "String", "PUSHER_APP_CLUSTER", toBuildConfigString(pusherAppCluster)
     }
 
     buildTypes {
-        debugPerf {
-            initWith debug
-            signingConfig signingConfigs.debug
-            matchingFallbacks = ['debug', 'release']
-            debuggable true
-            minifyEnabled true
-            shrinkResources true
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro', 'proguard-debug-perf.pro'
-        }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
-        benchmark {
-            initWith release
-            signingConfig signingConfigs.debug
-            matchingFallbacks = ['release']
-            debuggable false
-            minifyEnabled true
-            shrinkResources true
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-        }
-        // Separate device data and signing from the normal app.
-        nonMinifiedRelease {
-            applicationIdSuffix ".profile"
-            signingConfig signingConfigs.debug
-        }
-        benchmarkRelease {
-            applicationIdSuffix ".profile"
-            signingConfig signingConfigs.debug
-        }
-    }
-
-    testOptions {
-        unitTests.returnDefaultValues = true
     }
 
     buildFeatures {
@@ -72,34 +50,7 @@ android {
     }
 }
 
-androidComponents {
-    onVariants(selector().all()) { variant ->
-        if (variant.buildType in ["nonMinifiedRelease", "benchmarkRelease"]) {
-            variant.buildConfigFields.put("PROFILE_FIXTURES",
-                    new com.android.build.api.variant.BuildConfigField("boolean", "true", null))
-        }
-    }
-}
-
-baselineProfile {
-    automaticGenerationDuringBuild = false
-    dexLayoutOptimization = true
-}
-
-// AGP 8.9.1 wires the merged Startup Profile into D8 for non-debuggable builds.
-// Isolate the control at that input so ART Baseline Profile compilation stays enabled.
-if (providers.gradleProperty("benchmarkStartupProfile").orElse("true").get() == "false") {
-    afterEvaluate {
-        tasks.named("mergeDexBenchmarkRelease").configure { task ->
-            task.inputProfileForDexStartupOptimization.set((org.gradle.api.file.RegularFile) null)
-        }
-    }
-}
-
 dependencies {
-    baselineProfile project(':baselineprofile')
-    implementation libs.profileinstaller
-
     implementation libs.appcompat
     implementation libs.material
     implementation libs.activity
@@ -119,6 +70,9 @@ dependencies {
     implementation libs.okhttp
     implementation libs.ucrop
 
+    // Realtime Pusher
+    implementation libs.pusher.java.client
+
     // Glide
     implementation libs.glide
     annotationProcessor libs.glide.compiler
@@ -126,10 +80,4 @@ dependencies {
     // Navigation
     implementation libs.navigation.fragment
     implementation libs.navigation.ui
-
-    testImplementation libs.junit
-    testImplementation libs.mockwebserver
-    testImplementation libs.core.testing
-    androidTestImplementation libs.ext.junit
-    androidTestImplementation libs.espresso.core
 }

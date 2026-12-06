@@ -11,9 +11,8 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.PopupMenu;
-import androidx.core.view.OneShotPreDrawListener;
-import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
@@ -24,13 +23,12 @@ import com.socialapp.core.network.dto.UserResource;
 import com.socialapp.core.pagination.PageLoader;
 import com.socialapp.core.session.SessionManager;
 import com.socialapp.core.ui.ConfirmDialog;
-import com.socialapp.core.telemetry.TelemetryActivity;
 import com.socialapp.core.ui.ReportSheetBottomSheet;
 import com.socialapp.core.ui.blocks.adapter.HighRefreshRateHelper;
 import com.socialapp.core.ui.blocks.adapter.RecyclerView120HzTuner;
 import com.socialapp.databinding.ActivityCommentsBinding;
 
-public class CommentsActivity extends TelemetryActivity {
+public class CommentsActivity extends AppCompatActivity {
 
     public static final String EXTRA_POST_ID = "EXTRA_POST_ID";
 
@@ -39,9 +37,6 @@ public class CommentsActivity extends TelemetryActivity {
     private SessionManager sessionManager;
     private CommentsAdapter commentsAdapter;
     private int postId = -1;
-    private boolean fullyDrawnReported;
-    private boolean commentsContentReady;
-    private boolean commentsEmptyState;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -153,47 +148,8 @@ public class CommentsActivity extends TelemetryActivity {
                 binding.commentsEmptyState.setVisibility(state == PageLoader.State.EMPTY ? View.VISIBLE : View.GONE);
                 binding.commentsErrorState.setVisibility(state == PageLoader.State.ERROR ? View.VISIBLE : View.GONE);
                 binding.commentsRecyclerView.setVisibility((state == PageLoader.State.LOADED || state == PageLoader.State.LOADING_MORE || state == PageLoader.State.NO_MORE) ? View.VISIBLE : View.GONE);
-                if (state == PageLoader.State.LOADED || state == PageLoader.State.NO_MORE || state == PageLoader.State.EMPTY) {
-                    commentsContentReady = true;
-                    commentsEmptyState = (state == PageLoader.State.EMPTY);
-                    scheduleCommentsFullyDrawn();
-                } else if (state == PageLoader.State.INITIAL_LOADING) {
-                    commentsContentReady = false;
-                    commentsEmptyState = false;
-                }
             });
         }
-    }
-
-    private void scheduleCommentsFullyDrawn() {
-        if (fullyDrawnReported || !commentsContentReady || binding == null) return;
-        View targetView = commentsEmptyState ? binding.commentsEmptyState : binding.commentsRecyclerView;
-        if (!targetView.isAttachedToWindow()) {
-            targetView.post(this::scheduleCommentsFullyDrawn);
-            return;
-        }
-        OneShotPreDrawListener.add(targetView, () -> targetView.post(() -> {
-            if (fullyDrawnReported || !commentsContentReady
-                    || isFinishing() || isDestroyed()
-                    || !getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.RESUMED)
-                    || !targetView.isShown()
-                    || binding.commentsLoadingSkeleton.getVisibility() == View.VISIBLE) {
-                return;
-            }
-            if (!commentsEmptyState
-                    && (commentsAdapter.getItemCount() <= 0 || binding.commentsRecyclerView.getChildCount() <= 0)) {
-                return;
-            }
-            fullyDrawnReported = true;
-            reportFullyDrawn();
-        }));
-        targetView.invalidate();
-    }
-
-    @Override
-    protected void onResume() {
-        super.onResume();
-        scheduleCommentsFullyDrawn();
     }
 
     private void handleSendComment() {
