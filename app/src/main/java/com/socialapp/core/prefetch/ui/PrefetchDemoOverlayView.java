@@ -201,18 +201,20 @@ public class PrefetchDemoOverlayView extends FrameLayout {
             int glideImages = engine.getPreloadedImageCount();
             int cacheEntries = engine.getCache().size();
             long spentKb = engine.getRadioNetworkMonitor().getCellularPrefetchBytesSpent() / 1024;
+            long budgetKb = engine.getRadioNetworkMonitor().getCellularBudgetBytes() / 1024;
             String modeTag = engine.isSimulationMode()
                     ? ("Sim:" + engine.getCurrentNetwork().code)
                     : ("Real:" + engine.getRadioNetworkMonitor().detectLiveNetworkProfile(getContext()).code);
 
             String radioInfo = String.format(
                     Locale.US,
-                    "👁 Post #%d | 🖼 Glide: %d ảnh | 🗄 Cache: %d mục | 📶 %s (%d/2048 KB)",
+                    "👁 Post #%d | 🖼 Glide: %d ảnh | 🗄 Cache: %d mục | 📶 %s (%d/%d KB)",
                     dwellPost,
                     glideImages,
                     cacheEntries,
                     modeTag,
-                    spentKb
+                    spentKb,
+                    budgetKb
             );
             tvRadioAndMediaStatus.setText(radioInfo);
         }
@@ -233,8 +235,8 @@ public class PrefetchDemoOverlayView extends FrameLayout {
         if (lambda != null) {
             stats += String.format(
                     Locale.US,
-                    "\n%s | λ=%.7f ms/B | Waste %s | MISS %s",
-                    lambda.mode, lambda.current, percent(lambda.wasteRatio), percent(lambda.missRate)
+                    "\n%s | λ=%.7f ms/B | Waste %s | MISS %s | %s",
+                    lambda.mode, lambda.current, percent(lambda.wasteRatio), percent(lambda.missRate), lambda.reason
             );
         }
         tvStatsSummary.setText(stats);

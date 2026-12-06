@@ -21,7 +21,7 @@ import java.util.concurrent.atomic.AtomicLong;
  *    - Ước lượng hồ sơ mạng thực tế (WIFI, LTE, 3G, EDGE) dựa trên loại sóng và băng thông downstream.
  * 2. Quản lý ngân sách dung lượng tải trước trên mạng di động (Cellular Byte Budget):
  *    - Trên Wi-Fi: cho phép prefetch API và preload ảnh Glide thoải mái.
- *    - Trên 4G/Cellular: giới hạn tổng số byte prefetch trong mỗi phiên (mặc định 2 MB/phiên) và
+ *    - Trên 4G/Cellular: giới hạn tổng số byte prefetch trong mỗi phiên (mặc định 1 MB/phiên) và
  *      tăng hệ số phạt chi phí (CostFactor) trong hàm hữu ích Pareto để tránh lãng phí data 4G.
  */
 public class RadioNetworkMonitor {
@@ -43,7 +43,7 @@ public class RadioNetworkMonitor {
     // Tổng số byte đã dùng cho prefetch trên mạng di động (4G/3G) trong phiên hiện tại
     private final AtomicLong cellularPrefetchBytesSpent = new AtomicLong(0);
 
-    // Hạn mức ngân sách prefetch tối đa trên mạng 4G mỗi phiên (mặc định 2 MB)
+    // Hạn mức ngân sách prefetch tối đa trên mạng 4G mỗi phiên (mặc định 1 MB)
     private volatile long cellularBudgetBytes = PrefetchConfig.DEFAULT_CELLULAR_PREFETCH_BUDGET_BYTES;
 
     /**
@@ -210,6 +210,10 @@ public class RadioNetworkMonitor {
 
     public long getRemainingCellularBudgetBytes() {
         return Math.max(0L, cellularBudgetBytes - cellularPrefetchBytesSpent.get());
+    }
+
+    public long getCellularBudgetBytes() {
+        return cellularBudgetBytes;
     }
 
     public void setCellularBudgetBytes(long budgetBytes) {

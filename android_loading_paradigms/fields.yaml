@@ -1,0 +1,70 @@
+fields:
+  basic_info:
+    - name: name
+      description: "Exact name of the optimization technique, architecture, or paradigm."
+      detail_level: brief
+    - name: paradigm_category
+      description: "Primary paradigm pillar: Compile-Time Restructuring, Representation & Streaming Shift, or Rendering Pipeline Shift."
+      detail_level: brief
+    - name: origin_and_key_references
+      description: "Originating companies, flagship academic papers (2022-2026 or foundational), and representative open-source projects/tools."
+      detail_level: moderate
+    - name: maturity_level
+      description: "Production maturity classification (Production-proven, Big-tech / Niche, or Experimental) with real-world adoption context."
+      detail_level: brief
+
+  problem_and_mechanism:
+    - name: real_world_problem_solved
+      description: "Concrete real-world user experience, product, or operational loading problem solved (not abstract textbook theory)."
+      detail_level: moderate
+    - name: target_loading_stage
+      description: "Exact critical-path stage optimized: Cold-Start Process/Class Loading (TTID), Local Storage Hydration, Network TTFB & Wire Decoding, First-Frame Layout/Draw (TTFD), or Ongoing Feed Scroll Jank (Frame P95/P99)."
+      detail_level: brief
+    - name: core_mechanism
+      description: "Architectural and systems-level explanation of how the paradigm works and why it is fundamentally different from speculative prefetching and default Android toolchain optimizations."
+      detail_level: detailed
+    - name: algorithmic_or_systems_depth
+      description: "Underlying compiler pass, graph/optimization algorithm, protocol mechanics, or OS/rendering pipeline design that gives this technique true academic/systems depth."
+      detail_level: detailed
+    - name: resource_bottleneck_shifted
+      description: "Primary hardware/runtime bottleneck eliminated (Flash I/O, Main-Thread CPU, Network RTT/Bandwidth, ART Heap/GC, GPU upload) and where resource cost is shifted (build time, APK size, Edge CPU, RAM)."
+      detail_level: moderate
+
+  project_fit_socialapp:
+    - name: applicability_to_socialapp
+      description: "Direct feasibility and expected value on SocialApp (single-module Java 11, AGP 8.9.1, XML Views + RecyclerView, Retrofit/OkHttp + Glide, external Render/HuggingFace REST JSON backends)."
+      detail_level: detailed
+    - name: android_platform_and_ui_constraints
+      description: "Minimum Android API level, UI toolkit coupling (XML Views vs Compose vs Hybrid), Java vs Kotlin prerequisites, and OEM/OS requirements (e.g., 16KB page alignment, ImageDecoder API 28+, GMS)."
+      detail_level: moderate
+    - name: required_architecture_changes
+      description: "Whether implementation is client-only (Java/Gradle/NDK) or requires an external Edge/BFF Proxy or backend modification."
+      detail_level: moderate
+    - name: composability_and_conflicts
+      description: "Which other loading paradigms (including existing Markov Prefetching) stack orthogonally with this technique and which ones conflict mutually."
+      detail_level: moderate
+    - name: implementation_complexity
+      description: "Engineering effort, hardest systems/Android edge cases, and team expertise required for a stable non-demo implementation."
+      detail_level: moderate
+
+  evaluation_and_tradeoffs:
+    - name: published_benchmarks
+      description: "Quantitative real-world or peer-reviewed benchmark gains (TTID, TTFD, Frame P95/P99, payload bytes, GC pauses, RAM/PSS) with sources."
+      detail_level: detailed
+    - name: perceived_vs_objective_latency_profile
+      description: "Distinction between objective total-load reductions and user-perceived responsiveness gains (e.g., progressive first paint, perceptual placeholders)."
+      detail_level: moderate
+    - name: tradeoffs_and_risks
+      description: "Hidden technical debt, runtime/compatibility risks (AGP/ART upgrades, OEM fragmentation, Google Play policy compliance), and failure modes."
+      detail_level: detailed
+    - name: build_ci_and_maintenance_tax
+      description: "Impact on Gradle build time, APK/AAB size delta, CI automation overhead (profile/dictionary generation), and debugging/stack-trace ergonomics."
+      detail_level: moderate
+    - name: observability_and_telemetry_hooks
+      description: "Concrete Android lab and production measurement tools/APIs (Macrobenchmark, Perfetto, ApplicationStartInfo, JankStats/FrameMetricsAggregator, ART profile verification)."
+      detail_level: moderate
+    - name: benchmark_methodology
+      description: "How to design a rigorous A/B controlled experiment on SocialApp to prove causal impact without measurement bias."
+      detail_level: moderate
+
+uncertain: []

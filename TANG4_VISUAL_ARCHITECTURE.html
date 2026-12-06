@@ -1,0 +1,2261 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tầng 4 — Kiến trúc Tối ưu Thực thi & Kết xuất Android (SocialApp)</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --surface-2: #f0f4f9;
+      --surface-code: #0f172a;
+      --border: #dce3ee;
+      --border-strong: #c2cedf;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-subtle: #64748b;
+      --primary: #1d4ed8;
+      --primary-soft: #dbeafe;
+      --primary-border: #93c5fd;
+      --teal: #0f766e;
+      --teal-soft: #ccfbf1;
+      --purple: #6d28d9;
+      --purple-soft: #ede9fe;
+      --amber: #b45309;
+      --amber-soft: #fef3c7;
+      --danger: #b91c1c;
+      --danger-soft: #fee2e2;
+      --success: #15803d;
+      --success-soft: #dcfce7;
+      --shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
+      --radius: 14px;
+      --radius-sm: 9px;
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-serif: Georgia, "Times New Roman", Cambria, serif;
+      --font-mono: "Cascadia Code", "Fira Code", Consolas, ui-monospace, monospace;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1a2438;
+      --surface-code: #070b14;
+      --border: #25324a;
+      --border-strong: #374a6b;
+      --text: #f1f5f9;
+      --text-muted: #cbd5e1;
+      --text-subtle: #94a3b8;
+      --primary: #60a5fa;
+      --primary-soft: rgba(59, 130, 246, 0.16);
+      --primary-border: rgba(96, 165, 250, 0.45);
+      --teal: #2dd4bf;
+      --teal-soft: rgba(45, 212, 191, 0.15);
+      --purple: #a78bfa;
+      --purple-soft: rgba(167, 139, 250, 0.16);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.15);
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.16);
+      --success: #4ade80;
+      --success-soft: rgba(74, 222, 128, 0.15);
+      --shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      line-height: 1.62;
+      font-size: 15px;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    /* Sticky Topbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(12px);
+      background: color-mix(in srgb, var(--surface) 88%, transparent);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-badge {
+      background: var(--primary);
+      color: #fff;
+      font-weight: 800;
+      font-size: 12px;
+      padding: 4px 9px;
+      border-radius: 7px;
+      letter-spacing: 0.04em;
+    }
+    .brand-title {
+      font-weight: 750;
+      font-size: 15px;
+      letter-spacing: -0.01em;
+    }
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-subtle);
+      display: block;
+    }
+    .nav-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .nav-pill {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.16s ease;
+    }
+    .nav-pill:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+    .nav-pill.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .theme-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .theme-btn:hover { border-color: var(--primary); }
+
+    /* Container */
+    .container {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 26px 20px 64px;
+    }
+
+    /* Hero */
+    .hero {
+      background: linear-gradient(135deg, var(--surface) 0%, var(--surface-2) 100%);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px 30px;
+      box-shadow: var(--shadow);
+      margin-bottom: 26px;
+    }
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--primary);
+      background: var(--primary-soft);
+      padding: 4px 11px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+    .hero h1 {
+      margin: 0 0 10px;
+      font-size: clamp(22px, 3vw, 31px);
+      line-height: 1.24;
+      letter-spacing: -0.02em;
+    }
+    .hero p {
+      margin: 0 0 18px;
+      color: var(--text-muted);
+      max-width: 900px;
+      font-size: 15.5px;
+    }
+    .flow-breadcrumb {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-top: 10px;
+    }
+    .crumb {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 650;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .crumb span.num {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      font-size: 11px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+    }
+    .crumb-arrow { color: var(--text-subtle); font-weight: 700; }
+
+    /* Sections */
+    .section {
+      display: none;
+      animation: fadeUp 0.25s ease;
+    }
+    .section.active { display: block; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .section-header {
+      margin-bottom: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 14px;
+    }
+    .section-header h2 {
+      margin: 0;
+      font-size: 23px;
+      letter-spacing: -0.015em;
+    }
+    .section-header .eng-name {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--primary);
+      background: var(--primary-soft);
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--primary-border);
+    }
+
+    /* Cards & Grids */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+    }
+    .card h3 {
+      margin: 0 0 10px;
+      font-size: 17px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-sub {
+      color: var(--text-muted);
+      font-size: 14px;
+      margin: -4px 0 14px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+    @media (max-width: 960px) {
+      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    }
+
+    /* 4-Step Theory->Mechanism->Why->App Strip */
+    .step-card {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      border-radius: var(--radius-sm);
+      padding: 15px 16px;
+      position: relative;
+      border-top: 4px solid var(--primary);
+    }
+    .step-card.s-mech { border-top-color: var(--teal); }
+    .step-card.s-why { border-top-color: var(--danger); }
+    .step-card.s-app { border-top-color: var(--purple); }
+    .step-tag {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 6px;
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+    .s-theory .step-tag { background: var(--primary-soft); color: var(--primary); }
+    .s-mech .step-tag { background: var(--teal-soft); color: var(--teal); }
+    .s-why .step-tag { background: var(--danger-soft); color: var(--danger); }
+    .s-app .step-tag { background: var(--purple-soft); color: var(--purple); }
+    .step-card h4 { margin: 4px 0 8px; font-size: 15px; }
+    .step-card p, .step-card li { font-size: 13.5px; color: var(--text-muted); margin: 0 0 6px; }
+    .step-card ul { margin: 6px 0 0; padding-left: 18px; }
+
+    /* Formula Box */
+    .formula-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      border-left: 4px solid var(--primary);
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      margin: 12px 0;
+      overflow-x: auto;
+    }
+    .formula-label {
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-subtle);
+      margin-bottom: 4px;
+      display: block;
+    }
+
+    /* Interactive Controls */
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      padding: 12px 14px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      margin-bottom: 16px;
+    }
+    .ctrl-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .ctrl-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-subtle);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .btn {
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .btn:hover { border-color: var(--primary); color: var(--primary); }
+    .btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .btn.danger.active { background: var(--danger); border-color: var(--danger); color: #fff; }
+    .btn.success.active { background: var(--success); border-color: var(--success); color: #fff; }
+    .btn.amber.active { background: var(--amber); border-color: var(--amber); color: #fff; }
+    .btn.purple.active { background: var(--purple); border-color: var(--purple); color: #fff; }
+
+    /* KPI Badges */
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .kpi {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 14px;
+    }
+    .kpi .k-label { font-size: 11.5px; color: var(--text-subtle); font-weight: 650; text-transform: uppercase; }
+    .kpi .k-val { font-size: 20px; font-weight: 800; font-family: var(--font-mono); margin-top: 3px; }
+    .kpi .k-note { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+    .val-good { color: var(--success); }
+    .val-bad { color: var(--danger); }
+    .val-warn { color: var(--amber); }
+    .val-primary { color: var(--primary); }
+
+    /* Code & Inline tags */
+    code {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 1px 5px;
+      border-radius: 5px;
+      color: var(--primary);
+    }
+    pre.code-block {
+      background: var(--surface-code);
+      color: #e2e8f0;
+      padding: 14px 16px;
+      border-radius: 10px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.55;
+      overflow-x: auto;
+      margin: 10px 0 0;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .b-blue { background: var(--primary-soft); color: var(--primary); }
+    .b-red { background: var(--danger-soft); color: var(--danger); }
+    .b-green { background: var(--success-soft); color: var(--success); }
+    .b-amber { background: var(--amber-soft); color: var(--amber); }
+    .b-purple { background: var(--purple-soft); color: var(--purple); }
+    .b-teal { background: var(--teal-soft); color: var(--teal); }
+
+    /* Visualizers */
+    .canvas-wrap {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      overflow-x: auto;
+    }
+    canvas {
+      display: block;
+      max-width: 100%;
+    }
+
+    /* PostCard Flattening Preview */
+    .phone-card {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 16px;
+      position: relative;
+      font-family: var(--font-sans);
+    }
+    .hit-zone {
+      position: relative;
+      border: 1.5px dashed transparent;
+      border-radius: 6px;
+      transition: all 0.15s ease;
+      cursor: pointer;
+    }
+    .hit-zone.show-bounds {
+      border-color: var(--primary);
+      background: color-mix(in srgb, var(--primary) 8%, transparent);
+    }
+    .hit-zone:hover {
+      border-color: var(--danger);
+      background: color-mix(in srgb, var(--danger) 12%, transparent);
+    }
+    .hit-label {
+      display: none;
+      position: absolute;
+      top: -10px;
+      right: 4px;
+      background: var(--primary);
+      color: #fff;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      z-index: 2;
+    }
+    .hit-zone.show-bounds .hit-label,
+    .hit-zone:hover .hit-label { display: inline-block; }
+
+    /* AST Stepper */
+    .pipeline-steps {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 820px) { .pipeline-steps { grid-template-columns: 1fr 1fr; } }
+    .p-step {
+      border: 1.5px solid var(--border);
+      background: var(--surface-2);
+      border-radius: 10px;
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: left;
+    }
+    .p-step.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+    .p-step .ps-num { font-size: 11px; font-weight: 800; color: var(--primary); text-transform: uppercase; }
+    .p-step .ps-title { font-size: 13.5px; font-weight: 700; margin-top: 2px; color: var(--text); }
+    .p-step .ps-thread { font-size: 11.5px; color: var(--text-subtle); margin-top: 3px; font-family: var(--font-mono); }
+
+    /* Block Stack Visual */
+    .block-item {
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--primary);
+      background: var(--surface);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .block-item.in-viewport {
+      border-color: var(--success);
+      border-left-color: var(--success);
+      background: color-mix(in srgb, var(--success) 7%, var(--surface));
+    }
+    .block-item.recycled {
+      opacity: 0.55;
+      border-style: dashed;
+    }
+
+    /* Slider */
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 170px;
+    }
+    .slider-row label {
+      font-size: 12px;
+      font-weight: 650;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+    }
+    input[type="range"] {
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    /* Lanes Monitor */
+    .lane-box {
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 13px 15px;
+      background: var(--surface-2);
+      transition: all 0.2s ease;
+    }
+    .lane-box.paused {
+      border-color: var(--amber);
+      background: color-mix(in srgb, var(--amber) 9%, var(--surface));
+    }
+    .lane-box.promoted {
+      border-color: var(--purple);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--purple) 35%, transparent);
+    }
+    .lane-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .lane-title { font-weight: 750; font-size: 14px; font-family: var(--font-mono); }
+    .task-track {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      min-height: 30px;
+      align-items: center;
+    }
+    .task-chip {
+      font-size: 11.5px;
+      font-family: var(--font-mono);
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-weight: 650;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      transition: all 0.2s ease;
+    }
+    .task-chip.running { border-color: var(--success); color: var(--success); background: var(--success-soft); }
+    .task-chip.waiting { border-color: var(--amber); color: var(--amber); background: var(--amber-soft); }
+    .task-chip.promoted { border-color: var(--purple); color: var(--purple); background: var(--purple-soft); }
+
+    /* Memory Bar */
+    .mem-bar-row {
+      margin-bottom: 10px;
+    }
+    .mem-bar-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      margin-bottom: 4px;
+    }
+    .mem-track {
+      height: 11px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .mem-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.35s ease, background 0.35s ease;
+    }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: var(--surface-2);
+      font-weight: 750;
+      font-size: 12.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--text-muted);
+    }
+    tr:hover td { background: color-mix(in srgb, var(--primary) 4%, transparent); }
+
+    .callout {
+      border-left: 4px solid var(--teal);
+      background: color-mix(in srgb, var(--teal) 8%, var(--surface));
+      padding: 12px 16px;
+      border-radius: 0 10px 10px 0;
+      font-size: 13.8px;
+      margin-top: 14px;
+    }
+    .callout.warn {
+      border-left-color: var(--amber);
+      background: color-mix(in srgb, var(--amber) 9%, var(--surface));
+    }
+
+    /* Concentric Architecture Interactive */
+    .ring-btn {
+      cursor: pointer;
+      transition: filter 0.15s ease, opacity 0.15s ease;
+    }
+    .ring-btn:hover { filter: brightness(1.06); }
+  </style>
+</head>
+<body>
+
+  <!-- TOP NAVIGATION -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-badge">TẦNG 4</div>
+        <div>
+          <div class="brand-title">Android Runtime Execution &amp; Rendering Optimization</div>
+          <span class="brand-sub">SocialApp (appAndroidDetectOoc) • Java 11 • minSdk 24 / targetSdk 36 • NCKH Visual Guide</span>
+        </div>
+      </div>
+
+      <nav class="nav-pills" id="mainNav">
+        <button class="nav-pill active" data-tab="overview">0. Toàn cảnh &amp; VSync</button>
+        <button class="nav-pill" data-tab="p41">4.1 Khối phẳng &amp; AST</button>
+        <button class="nav-pill" data-tab="p42">4.2 ROI Stride &amp; AI</button>
+        <button class="nav-pill" data-tab="p43">4.3 Runtime Arbiter</button>
+        <button class="nav-pill" data-tab="summary">Tổng hợp NCKH</button>
+        <button class="theme-btn" id="themeToggle" title="Đổi giao diện Sáng / Tối">🌙 Tối</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- HERO BANNER -->
+    <section class="hero">
+      <div class="hero-eyebrow">🔬 Tài liệu trực quan phục vụ nghiên cứu &amp; triển khai Tầng 4</div>
+      <h1>Từ Lý thuyết Đường ống Android đến Kiến trúc 3 Trụ cột trên <code>SocialApp</code></h1>
+      <p>
+        Nếu <strong>Tầng 2</strong> giải bài toán mở app nhanh và <strong>Tầng 3</strong> kéo dữ liệu qua mạng nhanh, thì
+        <strong>Tầng 4 (Runtime &amp; Rendering Load)</strong> giải quyết toàn bộ quãng đường từ lúc byte dữ liệu/pixel đã nằm trong RAM
+        đến khi dựng mượt 60–120fps trên màn hình và chạy Fact-Check OOC không đơ luồng UI.
+      </p>
+      <div class="flow-breadcrumb">
+        <div class="crumb"><span class="num">1</span> Tên học thuật &amp; Lý thuyết</div>
+        <span class="crumb-arrow">→</span>
+        <div class="crumb"><span class="num">2</span> Cơ chế bên dưới (OS / Android)</div>
+        <span class="crumb-arrow">→</span>
+        <div class="crumb"><span class="num">3</span> Tại sao cách cũ thất bại?</div>
+        <span class="crumb-arrow">→</span>
+        <div class="crumb"><span class="num">4</span> Ứng dụng thực tế trên SocialApp</div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 0: OVERVIEW & VSYNC PIPELINE                                      -->
+    <!-- ===================================================================== -->
+    <section class="section active" id="tab-overview">
+      <div class="section-header">
+        <h2>Phần 0: Lý thuyết nền tảng VSync &amp; Bức tranh 3 Vòng đồng tâm</h2>
+        <span class="eng-name">VSync-Driven Rendering Pipeline &amp; System Boundary</span>
+      </div>
+
+      <!-- VSync Simulator -->
+      <div class="card">
+        <h3>⚡ Mô phỏng Đường ống VSync &amp; Ngân sách Khung hình (Interactive)</h3>
+        <p class="card-sub">
+          Màn hình làm tươi theo xung nhịp cứng <strong>VSync</strong>. Mọi việc trên Main Thread (<code>Input → Animation → Measure → Layout → Draw</code>)
+          phải hoàn tất trong đúng ngân sách <code>T<sub>VSync</sub> = 1000 / f (ms)</code>, nếu vượt quá sẽ rớt khung hình (<strong>Jank</strong>).
+        </p>
+
+        <div class="controls-bar">
+          <div class="ctrl-group">
+            <span class="ctrl-label">Tần số quét:</span>
+            <button class="btn active" data-hz="60">60 Hz (16.67ms)</button>
+            <button class="btn" data-hz="90">90 Hz (11.11ms)</button>
+            <button class="btn" data-hz="120">120 Hz (8.33ms)</button>
+          </div>
+          <div class="ctrl-group">
+            <span class="ctrl-label">Kịch bản:</span>
+            <button class="btn active" data-scene="feed">Cuộn Feed</button>
+            <button class="btn" data-scene="detail">Mở PostDetail</button>
+            <button class="btn" data-scene="capture">Chụp ROI Fact-Check</button>
+          </div>
+          <div class="ctrl-group">
+            <span class="ctrl-label">Trạng thái:</span>
+            <button class="btn danger active" data-mode="before">❌ Hiện tại (Chưa tối ưu)</button>
+            <button class="btn success" data-mode="after">✅ Sau Tầng 4 (Đã tối ưu)</button>
+          </div>
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas id="vsyncCanvas" width="1120" height="270"></canvas>
+        </div>
+
+        <div class="kpi-row" id="vsyncKpis"></div>
+      </div>
+
+      <!-- 3 Concentric Rings Architecture -->
+      <div class="grid-2">
+        <div class="card">
+          <h3>🎯 Kiến trúc 3 Vòng đồng tâm của Tầng 4</h3>
+          <p class="card-sub">Bấm vào từng khối trong sơ đồ để xem vai trò và mối quan hệ phụ thuộc giữa 4.3, 4.1 và 4.2.</p>
+          <div class="canvas-wrap" style="padding: 10px;">
+            <svg viewBox="0 0 540 340" width="100%" id="archSvg" role="img" aria-label="Sơ đồ 3 trụ cột Tầng 4">
+              <!-- Outer Ring: 4.3 -->
+              <g class="ring-btn" data-ring="43">
+                <rect x="12" y="12" width="516" height="316" rx="22" fill="var(--amber-soft)" stroke="var(--amber)" stroke-width="2.5" />
+                <text x="30" y="42" fill="var(--amber)" font-size="13" font-weight="800" font-family="var(--font-sans)">VÒNG NGOÀI — TRỤ CỘT 4.3: RUNTIME ARBITER (NHẠC TRƯỞNG TÀI NGUYÊN)</text>
+                <text x="30" y="62" fill="var(--text-muted)" font-size="11.5" font-family="var(--font-sans)">3 Lanes (INTERACTIVE / PREFETCH / IO_DB) • Choreographer Hysteresis • onTrimMemory Tier 1–3</text>
+              </g>
+
+              <!-- Middle Left: 4.1 -->
+              <g class="ring-btn" data-ring="41">
+                <rect x="30" y="84" width="236" height="222" rx="16" fill="var(--primary-soft)" stroke="var(--primary)" stroke-width="2.5" />
+                <text x="46" y="110" fill="var(--primary)" font-size="13" font-weight="800" font-family="var(--font-sans)">TRỤ CỘT 4.1</text>
+                <text x="46" y="128" fill="var(--text)" font-size="12.5" font-weight="700" font-family="var(--font-sans)">Unified Flattened Block Engine</text>
+                <rect x="46" y="142" width="204" height="34" rx="8" fill="var(--surface)" stroke="var(--border)" />
+                <text x="56" y="163" fill="var(--text)" font-size="11.5" font-weight="600">HTML AST Parser → ContentBlocks</text>
+                <rect x="46" y="184" width="204" height="34" rx="8" fill="var(--surface)" stroke="var(--border)" />
+                <text x="56" y="205" fill="var(--text)" font-size="11.5" font-weight="600">Off-Main StaticLayout + L1/L2/L3</text>
+                <rect x="46" y="226" width="204" height="34" rx="8" fill="var(--surface)" stroke="var(--border)" />
+                <text x="56" y="247" fill="var(--text)" font-size="11.5" font-weight="600">Single-Pass View + DiffUtil</text>
+                <text x="46" y="286" fill="var(--primary)" font-size="11" font-weight="700">Feed • PostDetail (bỏ WebView) • Comments</text>
+              </g>
+
+              <!-- Middle Right: 4.2 -->
+              <g class="ring-btn" data-ring="42">
+                <rect x="282" y="84" width="228" height="222" rx="16" fill="var(--teal-soft)" stroke="var(--teal)" stroke-width="2.5" />
+                <text x="298" y="110" fill="var(--teal)" font-size="13" font-weight="800" font-family="var(--font-sans)">TRỤ CỘT 4.2</text>
+                <text x="298" y="128" fill="var(--text)" font-size="12.5" font-weight="700" font-family="var(--font-sans)">Zero-Full-Copy ROI &amp; AI Pipe</text>
+                <rect x="298" y="142" width="196" height="34" rx="8" fill="var(--surface)" stroke="var(--border)" />
+                <text x="308" y="163" fill="var(--text)" font-size="11.5" font-weight="600">HandlerThread CaptureWorker</text>
+                <rect x="298" y="184" width="196" height="34" rx="8" fill="var(--surface)" stroke="var(--border)" />
+                <text x="308" y="205" fill="var(--text)" font-size="11.5" font-weight="600">Stride ROI Extract + BitmapPool</text>
+                <rect x="298" y="226" width="196" height="34" rx="8" fill="var(--surface)" stroke="var(--border)" />
+                <text x="308" y="247" fill="var(--text)" font-size="11.5" font-weight="600">Adaptive AI Resize/Compress</text>
+                <text x="298" y="286" fill="var(--teal)" font-size="11" font-weight="700">ScreenCapture • FactCheckHelper</text>
+              </g>
+
+              <!-- Coupling Arrows -->
+              <path d="M 266 196 L 282 196" stroke="var(--text-subtle)" stroke-width="2" stroke-dasharray="3,2" />
+            </svg>
+          </div>
+        </div>
+
+        <div class="card" id="ringDetailCard">
+          <h3>📌 Chi tiết mối liên kết hệ thống</h3>
+          <div id="ringDetailBody"></div>
+          <div class="callout">
+            <strong>Vì sao phải gom cả 3 trụ cột vào Tầng 4?</strong><br />
+            Trong hệ thống di động, Main Thread và RAM là <em>tài nguyên dùng chung</em>. Nếu chỉ tối ưu Feed (4.1) mà để 6 thread pool nền + HUD (4.3) tranh CPU lúc cuộn, hoặc để chụp màn hình (4.2) cấp phát 15MB trên Main Thread, toàn bộ lợi ích dựng hình sẽ bị GC pause và tranh chấp CPU xóa sạch.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 4.1: UNIFIED FLATTENED BLOCK RENDERING                            -->
+    <!-- ===================================================================== -->
+    <section class="section" id="tab-p41">
+      <div class="section-header">
+        <h2>Trụ cột 4.1: Kiến trúc Kết xuất Khối Phẳng Ngoài Luồng Chính</h2>
+        <span class="eng-name">Unified Off-Main-Thread Flattened Block Rendering</span>
+      </div>
+
+      <!-- 4-Step Theory -> Mechanism -> Why -> App -->
+      <div class="grid-4" style="margin-bottom: 20px;">
+        <div class="step-card s-theory">
+          <span class="step-tag">1. Tên &amp; Lý thuyết gốc</span>
+          <h4>4 Kỹ thuật kinh điển</h4>
+          <ul>
+            <li><strong>Asynchronous Layout</strong> (Facebook <em>Litho</em>, <em>Texture</em>, <code>PrecomputedText</code>)</li>
+            <li><strong>View Flattening &amp; Single-Pass Canvas</strong> (Litho, Telegram Android)</li>
+            <li><strong>AST-to-Block Virtualization</strong> (Notion, Medium, Instant View)</li>
+            <li><strong>Myers' O(ND) Diff</strong> (<code>DiffUtil</code>)</li>
+          </ul>
+        </div>
+        <div class="step-card s-mech">
+          <span class="step-tag">2. Cơ chế bên dưới</span>
+          <h4>Tách đo chữ + Phẳng hóa</h4>
+          <p>
+            Đẩy pha định hình chữ <strong>Minikin / HarfBuzz</strong> (<code>StaticLayout.Builder</code>) và parse HTML sang AST xuống <strong>Worker Thread</strong>.
+            Trên Main Thread chỉ giữ <strong>1 View phẳng</strong> vẽ thẳng bằng <code>Canvas</code> / <code>RenderNode</code> và ảo hóa theo viewport qua <code>RecyclerView</code>.
+          </p>
+        </div>
+        <div class="step-card s-why">
+          <span class="step-tag">3. Tại sao cách cũ hỏng?</span>
+          <h4>Cây sâu &amp; Trọng tải Chromium</h4>
+          <ul>
+            <li><code>PostCardView</code> lồng 2 <code>MaterialCardView</code> + 5 <code>LinearLayout</code> có <code>weight</code> → đo đệ quy nhiều lượt trên Main Thread.</li>
+            <li><code>WebView</code> trong <code>PostDetailActivity</code> ngốn <strong>30–60MB RAM</strong> &amp; <strong>200–400ms</strong> chớp trắng dù JS tắt.</li>
+            <li><code>notifyDataSetChanged()</code> vẽ lại cả danh sách.</li>
+          </ul>
+        </div>
+        <div class="step-card s-app">
+          <span class="step-tag">4. Ứng dụng SocialApp</span>
+          <h4>Thống nhất 3 màn hình</h4>
+          <ul>
+            <li><strong>Feed / Search / Profile:</strong> <code>FeedPostBlock</code> + <code>AdSlotBlock</code></li>
+            <li><strong>PostDetailActivity:</strong> Bỏ hẳn <code>NestedScrollView + WebView</code> → <code>RecyclerView</code> các khối AST</li>
+            <li><strong>CommentsActivity:</strong> <code>CommentBlock</code> (tự trừ lề <code>depth × 24dp</code>)</li>
+            <li><strong>ComposeActivity:</strong> Giữ <code>editor.html</code> qua <code>EditorWebViewPool</code></li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Interactive 1: View Tree Flattening Comparator -->
+      <div class="card">
+        <h3>🔬 Trực quan hóa 1: Phẳng hóa Cây View (<code>PostCardView</code> cũ vs. <code>SinglePassFeedPostView</code> mới)</h3>
+        <p class="card-sub">
+          Bật nút <strong>Hiện vùng chạm (Hit-Test Rects)</strong> hoặc di chuột lên các vùng trên thẻ bên phải để thấy cách 1 View duy nhất tự xử lý click và <code>StaticLayout</code> mà không cần >12 View XML lồng nhau.
+        </p>
+
+        <div class="controls-bar">
+          <button class="btn active" id="btnToggleHitRects">🎯 Hiện vùng Hit-Test &amp; StaticLayout Bounds</button>
+          <span class="badge b-red">Cũ: 15 View • Sâu 4 tầng • Double-measure weight</span>
+          <span class="badge b-green">Mới: 1 View phẳng • 1 lượt onDraw() • StaticLayout đo sẵn</span>
+        </div>
+
+        <div class="grid-2">
+          <!-- Old Tree SVG -->
+          <div class="canvas-wrap">
+            <div style="font-weight: 700; font-size: 13px; color: var(--danger); margin-bottom: 8px;">❌ CŨ: Cây XML lồng sâu (view_post_card.xml)</div>
+            <svg viewBox="0 0 480 285" width="100%">
+              <g font-family="var(--font-mono)" font-size="10.5">
+                <!-- Level 0 -->
+                <rect x="130" y="8" width="220" height="28" rx="6" fill="var(--danger-soft)" stroke="var(--danger)" />
+                <text x="144" y="26" fill="var(--danger)" font-weight="700">PostCardView (MaterialCardView)</text>
+                <!-- Level 1 -->
+                <line x1="240" y1="36" x2="240" y2="52" stroke="var(--border-strong)" stroke-width="1.5" />
+                <rect x="120" y="52" width="240" height="28" rx="6" fill="var(--danger-soft)" stroke="var(--danger)" />
+                <text x="134" y="70" fill="var(--danger)" font-weight="700">post_card_root (MaterialCardView)</text>
+                <!-- Level 2 -->
+                <line x1="240" y1="80" x2="240" y2="96" stroke="var(--border-strong)" stroke-width="1.5" />
+                <rect x="145" y="96" width="190" height="26" rx="6" fill="var(--amber-soft)" stroke="var(--amber)" />
+                <text x="160" y="113" fill="var(--amber)" font-weight="700">LinearLayout (vertical)</text>
+                <!-- Level 3 branches -->
+                <path d="M240 122 L240 135 M65 135 L415 135 M65 135 L65 148 M210 135 L210 148 M340 135 L340 148 M415 135 L415 148" stroke="var(--border-strong)" stroke-width="1.5" fill="none" />
+                <rect x="8" y="148" width="115" height="32" rx="6" fill="var(--amber-soft)" stroke="var(--amber)" />
+                <text x="16" y="162" fill="var(--text)" font-weight="700">Top Row LL</text>
+                <text x="16" y="175" fill="var(--danger)" font-size="9.5">weight=1 (2x meas)</text>
+
+                <rect x="135" y="148" width="135" height="32" rx="6" fill="var(--amber-soft)" stroke="var(--amber)" />
+                <text x="145" y="162" fill="var(--text)" font-weight="700">Main Row LL</text>
+                <text x="145" y="175" fill="var(--danger)" font-size="9.5">weight=1 (2x meas)</text>
+
+                <rect x="282" y="148" width="110" height="32" rx="6" fill="var(--amber-soft)" stroke="var(--amber)" />
+                <text x="292" y="162" fill="var(--text)" font-weight="700">Byline LL</text>
+                <text x="292" y="175" fill="var(--danger)" font-size="9.5">weight=1 (2x meas)</text>
+
+                <rect x="402" y="148" width="70" height="32" rx="6" fill="var(--surface)" stroke="var(--border-strong)" />
+                <text x="410" y="162" fill="var(--text)">Source +</text>
+                <text x="410" y="175" fill="var(--text)">Divider</text>
+
+                <!-- Level 4 leaves -->
+                <path d="M65 180 L65 202 M202 180 L202 202 M337 180 L337 202" stroke="var(--border-strong)" stroke-width="1.5" />
+                <rect x="8" y="202" width="115" height="66" rx="6" fill="var(--surface)" stroke="var(--border-strong)" />
+                <text x="15" y="218" fill="var(--text-muted)">• Category TV</text>
+                <text x="15" y="234" fill="var(--text-muted)">• Spacer View</text>
+                <text x="15" y="250" fill="var(--text-muted)">• AvatarView</text>
+
+                <rect x="135" y="202" width="135" height="66" rx="6" fill="var(--surface)" stroke="var(--border-strong)" />
+                <text x="143" y="218" fill="var(--text-muted)">• Title TV (3 lines)</text>
+                <text x="143" y="234" fill="var(--danger)">• CardView (thumb)</text>
+                <text x="143" y="250" fill="var(--text-muted)">  └─ ImageView</text>
+
+                <rect x="282" y="202" width="188" height="66" rx="6" fill="var(--surface)" stroke="var(--border-strong)" />
+                <text x="290" y="218" fill="var(--text-muted)">• Author TV • Time TV</text>
+                <text x="290" y="234" fill="var(--text-muted)">• Spacer • VoteScore TV</text>
+                <text x="290" y="250" fill="var(--text-muted)">• CommentsCount TV</text>
+              </g>
+            </svg>
+          </div>
+
+          <!-- New Flattened Single-Pass Interactive Card -->
+          <div class="canvas-wrap">
+            <div style="font-weight: 700; font-size: 13px; color: var(--success); margin-bottom: 8px;">✅ MỚI: 1 View phẳng vẽ trực tiếp Canvas / RenderNode (Hover để thử Hit-Test)</div>
+            <div class="phone-card" id="flatCardDemo">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <span class="hit-zone show-bounds" data-hit="categoryRect — Vẽ drawText('THỜI SỰ')">
+                  <span class="hit-label">drawText</span>
+                  <span style="font-size: 11px; font-weight: 800; color: var(--primary); letter-spacing: 0.05em;">THỜI SỰ</span>
+                </span>
+                <span class="hit-zone show-bounds" data-hit="avatarRect — Mở Profile tác giả (Navigator.navigateToUserProfile)" style="padding: 2px;">
+                  <span class="hit-label">avatarRect</span>
+                  <span style="display: inline-flex; width: 24px; height: 24px; border-radius: 50%; background: var(--primary-soft); border: 1px solid var(--primary); align-items: center; justify-content: center; font-size: 11px; font-weight: 800; color: var(--primary);">TT</span>
+                </span>
+              </div>
+
+              <div style="display: flex; gap: 14px; align-items: flex-start;">
+                <div class="hit-zone show-bounds" style="flex: 1; padding: 4px;" data-hit="cardRect (StaticLayout) — Đo sẵn trên Worker Thread, mở PostDetailActivity">
+                  <span class="hit-label">StaticLayout (L1)</span>
+                  <div style="font-family: var(--font-serif); font-size: 16.5px; font-weight: 700; line-height: 1.38; color: var(--text);">
+                    Phân tích kiểm chứng thông tin ngoài ngữ cảnh (OOC) trên mạng xã hội Việt Nam bằng mô hình đa phương thức
+                  </div>
+                </div>
+                <div class="hit-zone show-bounds" style="width: 98px; height: 74px; border-radius: 6px; background: linear-gradient(135deg, var(--primary-soft), var(--teal-soft)); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: var(--teal); flex-shrink: 0;" data-hit="thumbnailRect — Bitmap L2 preload qua Glide (bo góc clipPath / BitmapShader)">
+                  <span class="hit-label">thumbRect (L2)</span>
+                  IMG 104×78
+                </div>
+              </div>
+
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 12px; color: var(--text-muted);">
+                <div class="hit-zone show-bounds" style="padding: 2px 4px;" data-hit="authorRect — Bấm mở Profile tác giả; timeText đã format sẵn ở Worker Thread">
+                  <span class="hit-label">authorRect</span>
+                  <strong>Bởi Báo Tuổi Trẻ</strong> • 15 phút trước
+                </div>
+                <div style="display: flex; gap: 10px;">
+                  <span style="color: var(--primary); font-weight: 700;">▲ 24</span>
+                  <span class="hit-zone show-bounds" style="padding: 2px 5px; font-weight: 700;" data-hit="commentsRect — Bấm mở thẳng CommentsActivity (postId)">
+                    <span class="hit-label">commentsRect</span>
+                    💬 8
+                  </span>
+                </div>
+              </div>
+
+              <div style="height: 1px; background: var(--border); margin-top: 10px;"></div>
+            </div>
+            <div id="hitStatus" style="margin-top: 10px; font-size: 12.5px; font-family: var(--font-mono); color: var(--primary); padding: 8px 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px;">
+              👆 Di chuột hoặc chạm vào từng phần tử trên thẻ để xem Rect hit-test &amp; nguồn dữ liệu L1/L2.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive 2: HTML -> AST -> Block Virtualization -->
+      <div class="card">
+        <h3>📄 Trực quan hóa 2: Đường ống HTML → AST → Ảo hóa Khối trên <code>PostDetailActivity</code> (Thay <code>WebView</code>)</h3>
+        <p class="card-sub">Bấm lần lượt 4 bước bên dưới để theo dõi cách nội dung <code>post.contentHtml</code> đi từ JSON tới màn hình mà <strong>không cần khởi tạo Chromium</strong>.</p>
+
+        <div class="pipeline-steps" id="astStepper">
+          <button class="p-step active" data-step="0">
+            <div class="ps-num">Bước 1</div>
+            <div class="ps-title">JSON / contentHtml thô</div>
+            <div class="ps-thread">Network / PrefetchCache</div>
+          </button>
+          <button class="p-step" data-step="1">
+            <div class="ps-num">Bước 2</div>
+            <div class="ps-title">HtmlBlockAstParser</div>
+            <div class="ps-thread">Worker (INTERACTIVE/PREFETCH)</div>
+          </button>
+          <button class="p-step" data-step="2">
+            <div class="ps-num">Bước 3</div>
+            <div class="ps-title">BlockPrecomputer (L1)</div>
+            <div class="ps-thread">Worker: StaticLayout + Width</div>
+          </button>
+          <button class="p-step" data-step="3">
+            <div class="ps-num">Bước 4</div>
+            <div class="ps-title">Viewport Virtualization</div>
+            <div class="ps-thread">Main Thread: RecyclerView (&lt;2ms)</div>
+          </button>
+        </div>
+
+        <div id="astStageView" class="canvas-wrap"></div>
+
+        <div class="callout">
+          <strong>Làm ấm 3 tầng (Multi-Tier Pre-warming):</strong>
+          <code>L1 (AST + StaticLayout Cache)</code> → <code>L2 (Glide Bitmap Preload)</code> → <code>L3 (Shared RecycledViewPool + IdleHandler)</code>.
+          Riêng <code>ComposeActivity.java</code> cần soạn thảo JS (<code>editor.html</code>) sẽ dùng <code>EditorWebViewPool</code> với <code>MutableContextWrapper</code> — tách biệt hoàn toàn khỏi luồng đọc bài!
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 4.2: STRIDE-AWARE ROI EXTRACTION & AI IMAGE PIPELINE              -->
+    <!-- ===================================================================== -->
+    <section class="section" id="tab-p42">
+      <div class="section-header">
+        <h2>Trụ cột 4.2: Trích xuất ROI theo Bước dòng &amp; Chuẩn hóa Ảnh AI</h2>
+        <span class="eng-name">Zero-Full-Copy Stride-Aware ROI Extraction &amp; Edge-AI Conditioning</span>
+      </div>
+
+      <div class="grid-4" style="margin-bottom: 20px;">
+        <div class="step-card s-theory">
+          <span class="step-tag">1. Tên &amp; Lý thuyết gốc</span>
+          <h4>3 Khái niệm chuẩn</h4>
+          <ul>
+            <li><strong>Stride-Aware ROI Sub-buffer Extraction</strong> (GPU Pitch Alignment)</li>
+            <li><strong>Bitmap / Object Pooling</strong> (chống GC Thrashing)</li>
+            <li><strong>Resolution-Matched Edge Encoding</strong> (Edge–Cloud AI)</li>
+          </ul>
+        </div>
+        <div class="step-card s-mech">
+          <span class="step-tag">2. Cơ chế bên dưới</span>
+          <h4>Nhảy cóc theo <code>rowStride</code></h4>
+          <p>
+            Trên <code>HandlerThread</code> riêng, đọc trực tiếp <code>Image.Plane[0]</code> theo công thức
+            <code>offset = y·rowStride + x·pixelStride</code> để copy đúng vùng ROI vào <code>BitmapPool</code>, rồi nén JPEG/WebP khớp độ phân giải model AI.
+          </p>
+        </div>
+        <div class="step-card s-why">
+          <span class="step-tag">3. Tại sao cách cũ hỏng?</span>
+          <h4>Chặn Main Thread 0.5–1.5s</h4>
+          <ul>
+            <li>Cấp phát 1 Bitmap full <code>1080×2400×4 ≈ 10.4MB</code> + 1 Bitmap crop ngay trên <code>Looper.getMainLooper()</code>.</li>
+            <li>Nén <code>PNG 100%</code> lossless trên CPU Main Thread.</li>
+            <li>Bug gán cứng MIME <code>image/png</code> cho file <code>.jpg</code> &amp; <code>DatabaseHelper</code> chạy trên UI Thread.</li>
+          </ul>
+        </div>
+        <div class="step-card s-app">
+          <span class="step-tag">4. Ứng dụng SocialApp</span>
+          <h4>Gộp 2 luồng Fact-Check</h4>
+          <ul>
+            <li><strong>ScreenCaptureService:</strong> <code>HandlerThread</code> + <code>RoiBufferExtractor</code> + <code>RoiBitmapPool</code></li>
+            <li><strong>FactCheckHelperActivity:</strong> Bỏ <code>new Thread()</code> &amp; <code>HttpURLConnection</code> → dùng Glide cache / <code>OkHttpClient</code> + <code>AdaptiveAiImagePreparer</code></li>
+            <li>Đẩy <code>insertHistory()</code> sang Lane <code>IO_DB</code>.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Interactive Stride & ROI Simulator -->
+      <div class="card">
+        <h3>🧮 Mô phỏng Bộ nhớ <code>Image.Plane[0]</code> &amp; Cắt trực tiếp vùng ROI (Interactive)</h3>
+        <p class="card-sub">
+          Kéo các thanh trượt để thay đổi vị trí/kích thước khung chọn ROI và phần căn lề GPU (<code>rowPadding</code>).
+          Quan sát sự khác biệt giữa <strong>copy toàn bộ buffer (~10.4MB)</strong> và <strong>nhảy thẳng theo <code>rowStride</code></strong>.
+        </p>
+
+        <div class="controls-bar">
+          <div class="slider-row">
+            <label><span>ROI Left (x<sub>0</sub>)</span><strong id="lblRoiX">200 px</strong></label>
+            <input type="range" id="rngRoiX" min="0" max="600" step="20" value="200" />
+          </div>
+          <div class="slider-row">
+            <label><span>ROI Top (y<sub>0</sub>)</span><strong id="lblRoiY">480 px</strong></label>
+            <input type="range" id="rngRoiY" min="0" max="1400" step="40" value="480" />
+          </div>
+          <div class="slider-row">
+            <label><span>ROI Width (w)</span><strong id="lblRoiW">480 px</strong></label>
+            <input type="range" id="rngRoiW" min="160" max="900" step="20" value="480" />
+          </div>
+          <div class="slider-row">
+            <label><span>ROI Height (h)</span><strong id="lblRoiH">640 px</strong></label>
+            <input type="range" id="rngRoiH" min="160" max="1200" step="40" value="640" />
+          </div>
+          <div class="slider-row">
+            <label><span>GPU rowPadding</span><strong id="lblPad">64 B</strong></label>
+            <input type="range" id="rngPad" min="0" max="256" step="64" value="64" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="canvas-wrap">
+            <div style="font-weight: 700; font-size: 13px; margin-bottom: 8px;">Bản đồ Bộ nhớ 2D (<code>1080 × 2400 RGBA_8888</code> + GPU Alignment Padding)</div>
+            <canvas id="roiCanvas" width="520" height="310"></canvas>
+          </div>
+
+          <div class="canvas-wrap" style="display: flex; flex-direction: column; justify-content: space-between;">
+            <div>
+              <div style="font-weight: 700; font-size: 13px; margin-bottom: 8px;">Công thức &amp; Dòng lệnh trích xuất thực tế</div>
+              <div class="formula-box" id="roiFormulaBox"></div>
+              <pre class="code-block" id="roiCodePreview"></pre>
+            </div>
+            <div class="callout" style="margin-top: 10px;">
+              <strong>Mẹo thuần Java không cần đảo kênh R/B:</strong> Copy từng hàng <code>roiW × 4</code> byte từ <code>ByteBuffer</code> của <code>ImageReader</code> vào <code>DirectByteBuffer</code> nhỏ tái sử dụng giữ nguyên thứ tự byte <code>RGBA_8888</code>, nạp thẳng <code>roiBitmap.copyPixelsFromBuffer()</code> mà không tốn CPU đảo <code>R↔B</code>!
+            </div>
+          </div>
+        </div>
+
+        <div class="kpi-row" id="roiKpis"></div>
+      </div>
+
+      <!-- End-to-End FactCheck Pipeline Flow -->
+      <div class="card">
+        <h3>🔄 So sánh Luồng xử lý Ảnh AI: Trước vs. Sau Trụ cột 4.2</h3>
+        <div class="grid-2">
+          <div style="border: 1px solid var(--danger); border-radius: 10px; padding: 14px; background: color-mix(in srgb, var(--danger) 5%, var(--surface));">
+            <strong style="color: var(--danger);">❌ Luồng cũ (Nghẽn Main Thread &amp; dư dung lượng)</strong>
+            <ol style="font-size: 13.5px; color: var(--text-muted); padding-left: 20px; margin: 8px 0 0;">
+              <li><code>ImageReader</code> gọi callback trên <strong>Main Thread</strong>.</li>
+              <li>Tạo Bitmap full (~10.4MB) → <code>copyPixelsFromBuffer()</code> → Tạo Bitmap crop (~3MB).</li>
+              <li>Nén <code>PNG 100%</code> trên <strong>Main Thread</strong> (400–1000ms) → mở <code>UCrop</code> giải mã lại → nén JPEG 95.</li>
+              <li><code>uploadScreenshot()</code> gắn nhầm <code>image/png</code>; <code>FactCheckHelperActivity</code> mở <code>new Thread()</code> + <code>HttpURLConnection</code> gửi ảnh 4K thô chưa resize.</li>
+              <li><code>DatabaseHelper.insertHistory()</code> ghi SQLite ngay trên <strong>Main Thread</strong>.</li>
+            </ol>
+          </div>
+          <div style="border: 1px solid var(--success); border-radius: 10px; padding: 14px; background: color-mix(in srgb, var(--success) 5%, var(--surface));">
+            <strong style="color: var(--success);">✅ Luồng mới (Zero-Full-Copy &amp; Adaptive Edge-AI)</strong>
+            <ol style="font-size: 13.5px; color: var(--text-muted); padding-left: 20px; margin: 8px 0 0;">
+              <li><code>RuntimeArbiter.acquireCriticalWindow("ooc_capture")</code> tạm nhường CPU từ prefetch.</li>
+              <li><code>HandlerThread("OocCaptureWorker")</code> nhận frame, đóng/resize đồng nhất 1 luồng.</li>
+              <li><code>RoiBufferExtractor</code> cắt đúng ROI vào <code>RoiBitmapPool</code> (giảm 70–90% RAM &amp; copy).</li>
+              <li><code>AdaptiveAiImagePreparer</code> (dùng chung cho cả <code>FactCheckHelperActivity</code> qua Glide cache/<code>OkHttp</code>) scale cạnh dài ≤ 1280px, nén JPEG/WebP thích ứng, gắn đúng <code>MediaType</code>.</li>
+              <li>Ghi lịch sử SQLite trên Lane <code>IO_DB</code> và xóa file tạm sau khi upload xong.</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 4.3: INTERACTION-AWARE RUNTIME ARBITER                            -->
+    <!-- ===================================================================== -->
+    <section class="section" id="tab-p43">
+      <div class="section-header">
+        <h2>Trụ cột 4.3: Bộ Điều phối Nhận thức Tương tác &amp; Thoái hóa Bộ nhớ</h2>
+        <span class="eng-name">Interaction-Aware Runtime Arbiter &amp; Tiered Memory Degradation</span>
+      </div>
+
+      <div class="grid-4" style="margin-bottom: 20px;">
+        <div class="step-card s-theory">
+          <span class="step-tag">1. Tên &amp; Lý thuyết gốc</span>
+          <h4>OS &amp; Lý thuyết Điều khiển</h4>
+          <ul>
+            <li><strong>Multi-Lane Priority Scheduling</strong> &amp; <strong>Priority Promotion</strong> (chống <em>Priority Inversion</em>)</li>
+            <li><strong>Closed-Loop Hysteresis</strong> (Schmitt Trigger)</li>
+            <li><strong>Event Coalescing</strong> (hãm bão UI redraw)</li>
+            <li><strong>Graceful Degradation</strong> (Android LMKD)</li>
+          </ul>
+        </div>
+        <div class="step-card s-mech">
+          <span class="step-tag">2. Cơ chế bên dưới</span>
+          <h4>Cổng kiểm soát &amp; Vùng trễ</h4>
+          <p>
+            Gom mọi pool rời rạc về 3 Lane. Cảm biến <code>RecyclerView</code> + <code>Choreographer</code> chỉ đóng cổng <code>PREFETCH</code> khi có <code>≥ 3</code> frame xấu liên tiếp và chỉ mở lại sau <code>≥ 15</code> frame sạch (tránh bật/tắt dao động).
+          </p>
+        </div>
+        <div class="step-card s-why">
+          <span class="step-tag">3. Tại sao cách cũ hỏng?</span>
+          <h4>Bi kịch tài nguyên chung</h4>
+          <ul>
+            <li>6 pool độc lập (kể cả <code>newCachedThreadPool()</code> không giới hạn ở <code>Repository</code>) + <code>new Thread()</code> tranh CPU với RenderThread.</li>
+            <li><code>PrefetchDemoOverlayView</code> vẽ lại liên tục khi Replay chạy.</li>
+            <li>Chưa có <code>onTrimMemory()</code> → dễ bị LMKD giết nền.</li>
+          </ul>
+        </div>
+        <div class="step-card s-app">
+          <span class="step-tag">4. Ứng dụng SocialApp</span>
+          <h4>Singleton trong AppContainer</h4>
+          <ul>
+            <li>Hợp nhất <code>PrefetchManager</code>, <code>PrefetchEngine</code>, <code>Repository</code>, <code>MetricsLogger</code>.</li>
+            <li>Gộp redraw cho <code>GlobalDemoOverlayManager</code> (≤ 4Hz khi nghỉ, 0Hz khi cuộn).</li>
+            <li>Gắn <code>onTrimMemory</code> ở <code>MyApplication</code> + cờ <em>Experiment Isolation</em> cho Benchmark P0–P5.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Interactive Arbiter Control Room -->
+      <div class="card">
+        <h3>🎛️ Phòng điều khiển Mô phỏng <code>RuntimeArbiter</code> (Interactive Live Control Room)</h3>
+        <p class="card-sub">
+          Thử kích hoạt các sự kiện thực tế (Cuộn nhanh, Gây Jank từng khung hình, Chụp OOC, Thăng hạng <code>LATE_HIT</code>) và kéo thanh Áp lực RAM để thấy hệ thống tự điều phối và thoái hóa theo thời gian thực.
+        </p>
+
+        <div class="controls-bar">
+          <div class="ctrl-group">
+            <span class="ctrl-label">Trạng thái tương tác:</span>
+            <button class="btn success active" data-arb="IDLE">🟢 IDLE (Đứng yên)</button>
+            <button class="btn amber" data-arb="SCROLL">👆 SCROLL_FLING (Đang cuộn)</button>
+            <button class="btn danger" data-arb="CAPTURE">📸 CAPTURE_CRITICAL (Chụp OOC)</button>
+          </div>
+          <div class="ctrl-group">
+            <span class="ctrl-label">Thử nghiệm cơ chế:</span>
+            <button class="btn" id="btnInjectBadFrame">🔥 Bắn 1 Frame Jank (&gt;25ms)</button>
+            <button class="btn" id="btnInjectCleanFrames">✨ Bắn +5 Frame sạch (&lt;12ms)</button>
+            <button class="btn purple" id="btnTriggerLateHit">⚡ Kích hoạt LATE_HIT Promotion</button>
+            <button class="btn" id="btnToggleExperiment">🧪 Experiment Isolation: TẮT</button>
+          </div>
+        </div>
+
+        <!-- 3 Lanes Live View -->
+        <div class="grid-3" style="margin-bottom: 16px;">
+          <div class="lane-box" id="laneInteractive">
+            <div class="lane-head">
+              <span class="lane-title">LANE 1: INTERACTIVE</span>
+              <span class="badge b-green" id="badgeL1">RUNNING (Priority -4)</span>
+            </div>
+            <div style="font-size: 12px; color: var(--text-subtle); margin-bottom: 8px;">AST Parse • Active StaticLayout • DiffUtil • AI Prepare</div>
+            <div class="task-track" id="tasksL1"></div>
+          </div>
+
+          <div class="lane-box" id="lanePrefetch">
+            <div class="lane-head">
+              <span class="lane-title">LANE 2: PREFETCH</span>
+              <span class="badge b-green" id="badgeL2">OPEN (Priority +10)</span>
+            </div>
+            <div style="font-size: 12px; color: var(--text-subtle); margin-bottom: 8px;">PauseableThreadPool • PrefetchManager • L1/L2 Warmup</div>
+            <div class="task-track" id="tasksL2"></div>
+          </div>
+
+          <div class="lane-box" id="laneIo">
+            <div class="lane-head">
+              <span class="lane-title">LANE 3: IO_DB &amp; HUD</span>
+              <span class="badge b-blue" id="badgeL3">HUD ≤ 4Hz</span>
+            </div>
+            <div style="font-size: 12px; color: var(--text-subtle); margin-bottom: 8px;">Metrics CSV • SQLite History • GlobalDemoOverlay</div>
+            <div class="task-track" id="tasksL3"></div>
+          </div>
+        </div>
+
+        <!-- Hysteresis Graph + Memory Pressure -->
+        <div class="grid-2">
+          <div class="canvas-wrap">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+              <strong style="font-size: 13px;">Đồ thị Schmitt Trigger Hysteresis (<code>FrameJankMonitor</code>)</strong>
+              <span class="badge b-blue" id="hystStateBadge">STATE: NORMAL</span>
+            </div>
+            <canvas id="hystCanvas" width="520" height="195"></canvas>
+            <div id="hystNote" style="font-size: 12px; font-family: var(--font-mono); color: var(--text-muted); margin-top: 6px;"></div>
+          </div>
+
+          <div class="canvas-wrap">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+              <strong style="font-size: 13px;">Thoái hóa Bộ nhớ Phân tầng (<code>onTrimMemory</code>)</strong>
+              <span class="badge b-green" id="memTierBadge">TIER 0: NORMAL</span>
+            </div>
+
+            <div class="controls-bar" style="padding: 8px 10px; margin-bottom: 12px;">
+              <button class="btn success active" data-mem="0">Bình thường</button>
+              <button class="btn amber" data-mem="1">Tier 1 (Moderate &gt;70%)</button>
+              <button class="btn amber" data-mem="2">Tier 2 (Low / Hidden)</button>
+              <button class="btn danger" data-mem="3">Tier 3 (Critical / LMKD)</button>
+            </div>
+
+            <div id="memBarsContainer"></div>
+            <div id="memActionNote" style="font-size: 12.5px; color: var(--text-muted); margin-top: 8px;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB SUMMARY: RESEARCH MATRIX & ROADMAP                                -->
+    <!-- ===================================================================== -->
+    <section class="section" id="tab-summary">
+      <div class="section-header">
+        <h2>Tổng hợp Đề tài NCKH: Ánh xạ Lý thuyết — File thực tế — Chỉ số đo</h2>
+        <span class="eng-name">Experimental Evaluation &amp; 4-Phase Engineering Plan</span>
+      </div>
+
+      <div class="card">
+        <h3>📊 Bảng Đối chiếu Khoa học cho Báo cáo NCKH (Tầng 4)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Trụ cột</th>
+                <th>Tên học thuật / Big-Tech</th>
+                <th>Nguyên lý &amp; Công thức cốt lõi</th>
+                <th>File trọng tâm trên <code>SocialApp</code></th>
+                <th>Biến đo thực nghiệm (Trước vs. Sau)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>4.1</strong><br><span class="badge b-blue">Rendering</span></td>
+                <td>Unified Off-Main-Thread Flattened Block Rendering<br><em>(Litho, Telegram Cell, AST Virtualization, Myers' Diff)</em></td>
+                <td>
+                  Đo chữ Minikin/HarfBuzz ngoài Main Thread (<code>StaticLayout</code>); phẳng hóa cây từ <code>O(2<sup>D</sup>)</code> xuống <code>O(1)</code> <code>Canvas/RenderNode</code>; ảo hóa tài liệu HTML theo viewport thay Chromium.
+                </td>
+                <td>
+                  <code>FeedAdapter.java</code>, <code>PostCardView.java</code>, <code>view_post_card.xml</code>, <code>PostDetailActivity.java</code>, <code>activity_post_detail.xml</code>, <code>CommentsAdapter.java</code>, <code>item_comment.xml</code>, <code>ComposeActivity.java</code>
+                </td>
+                <td>
+                  • <code>Frame Jank %</code> (<code>dumpsys gfxinfo</code>)<br>
+                  • <code>P90 / P99 Frame Time (ms)</code><br>
+                  • <code>TTFD</code> mở <code>PostDetailActivity</code><br>
+                  • <code>PSS RAM Delta (MB)</code> khi bỏ <code>WebView</code>
+                </td>
+              </tr>
+              <tr>
+                <td><strong>4.2</strong><br><span class="badge b-teal">Image / AI</span></td>
+                <td>Stride-Aware ROI Buffer Extraction &amp; Adaptive Edge-AI Conditioning</td>
+                <td>
+                  <code>offset(x,y) = y·rowStride + x·pixelStride</code> trên <code>HandlerThread</code>; tái dùng <code>RoiBitmapPool</code>; nén thích ứng khớp kích thước mạng AI (≤ 1280px).
+                </td>
+                <td>
+                  <code>ScreenCaptureService.java</code>, <code>ScreenshotCropActivity.java</code>, <code>FactCheckHelperActivity.java</code>, <code>ImageUtils.java</code>, <code>DatabaseHelper.java</code>
+                </td>
+                <td>
+                  • <code>Main Thread Block (ms)</code> khi chụp ROI<br>
+                  • <code>Peak Heap Alloc (MB)</code><br>
+                  • <code>Upload Payload (KB)</code><br>
+                  • <code>End-to-End Verify Latency (ms)</code>
+                </td>
+              </tr>
+              <tr>
+                <td><strong>4.3</strong><br><span class="badge b-amber">Runtime OS</span></td>
+                <td>Interaction-Aware Runtime Arbiter &amp; Tiered Memory-Pressure Degradation</td>
+                <td>
+                  3 Lane ưu tiên + <em>Priority Promotion</em> chống <em>Priority Inversion</em> khi <code>LATE_HIT</code>; vòng điều khiển <em>Schmitt Trigger Hysteresis</em> (3 xấu / 15 sạch); thoái hóa <code>onTrimMemory</code> 3 mức.
+                </td>
+                <td>
+                  <code>MyApplication.java</code>, <code>AppContainer.java</code>, <code>PrefetchManager.java</code>, <code>PrefetchEngine.java</code>, <code>Repository.java</code>, <code>MetricsLogger.java</code>, <code>GlobalDemoOverlayManager.java</code>
+                </td>
+                <td>
+                  • <code>Scroll Jank %</code> khi chạy song song Prefetch/Replay<br>
+                  • <code>HUD Redraw Rate (Hz)</code><br>
+                  • <code>RAM Released on TrimMemory (MB)</code><br>
+                  • <code>LATE_HIT Promotion Latency (ms)</code>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>🗓️ Lộ trình Hiện thực 4 Phase (Cuốn chiếu — Không làm gãy app đang chạy)</h3>
+        <div class="grid-4">
+          <div class="step-card s-app" style="border-top-color: var(--amber);">
+            <span class="step-tag" style="background: var(--amber-soft); color: var(--amber);">Phase 1</span>
+            <h4>Dựng nền 4.3 (Arbiter)</h4>
+            <p>Tạo <code>RuntimeArbiter</code> (3 Lanes + Hysteresis + TrimMemory), gom pool rời rạc, throttle HUD và giữ Experiment Isolation cho Benchmark P0–P5.</p>
+          </div>
+          <div class="step-card s-mech">
+            <span class="step-tag">Phase 2</span>
+            <h4>Đường ống ảnh 4.2</h4>
+            <p>Chuyển <code>ScreenCaptureService</code> sang <code>HandlerThread</code> + <code>RoiBufferExtractor</code> + <code>AdaptiveAiImagePreparer</code> cho cả <code>FactCheckHelperActivity</code>.</p>
+          </div>
+          <div class="step-card s-theory">
+            <span class="step-tag">Phase 3</span>
+            <h4>4.1 Feed &amp; Comments</h4>
+            <p>Dựng <code>ContentBlock</code>, <code>BlockPrecomputer</code>, <code>SinglePass</code> View phẳng, <code>AsyncListDiffer</code> và <code>L1/L2/L3</code> warmup cho 4 màn Feed + Comments.</p>
+          </div>
+          <div class="step-card s-app">
+            <span class="step-tag">Phase 4</span>
+            <h4>4.1 PostDetail &amp; Pool</h4>
+            <p>Viết <code>HtmlBlockAstParser</code>, tháo <code>WebView + NestedScrollView</code> khỏi <code>PostDetailActivity</code> và gắn <code>EditorWebViewPool</code> cho <code>ComposeActivity</code>.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // THEME & TAB NAVIGATION
+    // =========================================================================
+    const rootEl = document.documentElement;
+    const themeToggle = document.getElementById("themeToggle");
+
+    function updateThemeBtn() {
+      const dark = rootEl.getAttribute("data-theme") === "dark";
+      themeToggle.textContent = dark ? "☀️ Sáng" : "🌙 Tối";
+    }
+    themeToggle.addEventListener("click", () => {
+      const next = rootEl.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      rootEl.setAttribute("data-theme", next);
+      updateThemeBtn();
+      drawVsync();
+      drawRoi();
+      drawHysteresis();
+    });
+    updateThemeBtn();
+
+    const navBtns = document.querySelectorAll(".nav-pill[data-tab]");
+    const sections = document.querySelectorAll(".section");
+    navBtns.forEach(btn => {
+      btn.addEventListener("click", () => {
+        const target = btn.getAttribute("data-tab");
+        navBtns.forEach(b => b.classList.toggle("active", b === btn));
+        sections.forEach(s => s.classList.toggle("active", s.id === "tab-" + target));
+        if (target === "overview") drawVsync();
+        if (target === "p42") drawRoi();
+        if (target === "p43") drawHysteresis();
+      });
+    });
+
+    function cssVar(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    // =========================================================================
+    // TAB 0: VSYNC PIPELINE SIMULATOR
+    // =========================================================================
+    let vsyncHz = 60;
+    let vsyncScene = "feed";
+    let vsyncMode = "before";
+
+    const VSYNC_DATA = {
+      feed: {
+        before: {
+          mainLabel: "Inflate 15 View XML + Weight 2x + Text Shape + Glide Bind + HUD Redraw",
+          mainMs: 24.5, renderMs: 9.2, workerMs: 14.0,
+          workerLabel: "6 Thread Pools tự do tranh big cores + GC Pause",
+          ram: "+18 MB rác GC/phút",
+          note: "Vượt ngân sách VSync khi cuộn nhanh do vừa inflate XML sâu, vừa đo chữ trên Main Thread và bị Prefetch/HUD tranh CPU."
+        },
+        after: {
+          mainLabel: "Single-Pass Bind + StaticLayout.draw() (L1 Hit) + RenderNode",
+          mainMs: 3.1, renderMs: 3.4, workerMs: 0.0,
+          workerLabel: "Lane PREFETCH tạm dừng (SCROLL_FLING) • L1 đã đo sẵn trước khi cuộn",
+          ram: "Ổn định (Pooled)",
+          note: "Main Thread chỉ vẽ từ StaticLayout đã dựng sẵn; Lane PREFETCH & HUD tự nhường CPU khi tay đang cuộn."
+        }
+      },
+      detail: {
+        before: {
+          mainLabel: "Khởi tạo Chromium WebView + NestedScrollView + loadDataWithBaseURL()",
+          mainMs: 285.0, renderMs: 35.0, workerMs: 42.0,
+          workerLabel: "Chromium Renderer IPC + DOM/CSSOM/Layout Tree toàn bài",
+          ram: "+48 MB RAM (Chromium)",
+          note: "Khựng 200–400ms và chớp trắng màn hình dù trang chỉ hiển thị HTML tĩnh (JavaScript đã tắt)."
+        },
+        after: {
+          mainLabel: "RecyclerView bind 4 Blocks trong viewport (AST + StaticLayout sẵn ở L1)",
+          mainMs: 4.2, renderMs: 3.8, workerMs: 6.5,
+          workerLabel: "Lane INTERACTIVE: HtmlBlockAstParser + Precompute xong trong ~6ms",
+          ram: "+2.4 MB (Không Chromium)",
+          note: "Bỏ hoàn toàn WebView; chỉ ảo hóa 4–5 khối đang nhìn thấy trên màn hình, cắt ~45MB RAM và mất hẳn chớp trắng."
+        }
+      },
+      capture: {
+        before: {
+          mainLabel: "ImageReader(Main) + Full Bitmap 10.4MB + Crop Bitmap + PNG 100% + SQLite",
+          mainMs: 780.0, renderMs: 12.0, workerMs: 18.0,
+          workerLabel: "Prefetch/HUD vẫn chạy song song lúc chụp màn hình",
+          ram: "+14.5 MB Peak (2 Bitmaps)",
+          note: "Đơ cứng UI 0.5–1.5 giây (rớt 45+ khung hình liên tiếp) vì copy toàn màn hình và nén PNG ngay trên Main Thread."
+        },
+        after: {
+          mainLabel: "Main Thread chỉ ẩn overlay & nhận kết quả (0ms xử lý ảnh)",
+          mainMs: 1.4, renderMs: 2.2, workerMs: 34.0,
+          workerLabel: "HandlerThread: Stride ROI Extract (2.1MB Pooled) + Adaptive JPEG 85",
+          ram: "~2.1 MB (RoiBitmapPool)",
+          note: "Toàn bộ đọc ByteBuffer theo rowStride và nén ảnh AI chạy trên HandlerThread riêng; Main Thread mượt tuyệt đối."
+        }
+      }
+    };
+
+    document.querySelectorAll("[data-hz]").forEach(b => {
+      b.addEventListener("click", () => {
+        vsyncHz = Number(b.getAttribute("data-hz"));
+        document.querySelectorAll("[data-hz]").forEach(x => x.classList.toggle("active", x === b));
+        drawVsync();
+      });
+    });
+    document.querySelectorAll("[data-scene]").forEach(b => {
+      b.addEventListener("click", () => {
+        vsyncScene = b.getAttribute("data-scene");
+        document.querySelectorAll("[data-scene]").forEach(x => x.classList.toggle("active", x === b));
+        drawVsync();
+      });
+    });
+    document.querySelectorAll("[data-mode]").forEach(b => {
+      b.addEventListener("click", () => {
+        vsyncMode = b.getAttribute("data-mode");
+        document.querySelectorAll("[data-mode]").forEach(x => x.classList.toggle("active", x === b));
+        drawVsync();
+      });
+    });
+
+    function drawVsync() {
+      const canvas = document.getElementById("vsyncCanvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const W = canvas.width, H = canvas.height;
+      ctx.clearRect(0, 0, W, H);
+
+      const budget = 1000 / vsyncHz;
+      const d = VSYNC_DATA[vsyncScene][vsyncMode];
+      const maxWindowMs = Math.max(budget * 3.4, vsyncScene === "feed" ? 45 : (vsyncMode === "before" ? Math.min(d.mainMs * 1.15, 340) : budget * 3.4));
+      const leftPad = 155, rightPad = 24, topPad = 34;
+      const plotW = W - leftPad - rightPad;
+      const toX = ms => leftPad + Math.min(1, ms / maxWindowMs) * plotW;
+
+      const cText = cssVar("--text");
+      const cMuted = cssVar("--text-subtle");
+      const cBorder = cssVar("--border-strong");
+      const cPrimary = cssVar("--primary");
+      const cTeal = cssVar("--teal");
+      const cDanger = cssVar("--danger");
+      const cSuccess = cssVar("--success");
+      const cAmber = cssVar("--amber");
+
+      // Background lanes
+      const lanes = [
+        { name: "Main Thread (UI)", y: topPad + 16, h: 52 },
+        { name: "RenderThread / GPU", y: topPad + 86, h: 48 },
+        { name: "Worker / Arbiter", y: topPad + 152, h: 48 }
+      ];
+
+      lanes.forEach(l => {
+        ctx.fillStyle = cssVar("--surface");
+        ctx.strokeStyle = cBorder;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(leftPad, l.y, plotW, l.h, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = cText;
+        ctx.font = "700 13px " + cssVar("--font-sans");
+        ctx.fillText(l.name, 14, l.y + l.h / 2 + 5);
+      });
+
+      // VSync vertical ticks
+      const numTicks = Math.min(12, Math.floor(maxWindowMs / budget));
+      for (let i = 0; i <= numTicks; i++) {
+        const ms = i * budget;
+        const x = toX(ms);
+        ctx.strokeStyle = i === 1 ? cDanger : cBorder;
+        ctx.lineWidth = i === 1 ? 2 : 1;
+        ctx.setLineDash(i === 0 ? [] : [5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(x, topPad);
+        ctx.lineTo(x, H - 20);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = i === 1 ? cDanger : cMuted;
+        ctx.font = (i === 1 ? "700 " : "600 ") + "11px " + cssVar("--font-mono");
+        const lbl = i === 0 ? "0ms (VSync 0)" : (i === 1 ? `VSync 1 (${budget.toFixed(1)}ms)` : `${ms.toFixed(0)}ms`);
+        ctx.fillText(lbl, x + 4, topPad - 8);
+      }
+
+      // Main Thread Bar
+      const jank = d.mainMs > budget;
+      const mainEnd = toX(d.mainMs);
+      ctx.fillStyle = jank ? cDanger : cSuccess;
+      ctx.beginPath();
+      ctx.roundRect(leftPad + 2, lanes[0].y + 8, Math.max(12, mainEnd - leftPad - 2), 36, 6);
+      ctx.fill();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "700 12px " + cssVar("--font-sans");
+      const mainTxt = `${d.mainMs.toFixed(1)}ms — ${d.mainLabel}`;
+      if (mainEnd - leftPad > 220) {
+        ctx.fillText(mainTxt.slice(0, Math.floor((mainEnd - leftPad) / 7.2)), leftPad + 10, lanes[0].y + 30);
+      } else {
+        ctx.fillStyle = cText;
+        ctx.fillText(mainTxt, mainEnd + 8, lanes[0].y + 30);
+      }
+
+      // RenderThread Bar (starts after Main Thread sync)
+      const renderStartMs = Math.min(d.mainMs, maxWindowMs * 0.85);
+      const rStart = toX(renderStartMs);
+      const rEnd = toX(renderStartMs + d.renderMs);
+      ctx.fillStyle = cPrimary;
+      ctx.beginPath();
+      ctx.roundRect(rStart, lanes[1].y + 8, Math.max(10, rEnd - rStart), 32, 6);
+      ctx.fill();
+      ctx.fillStyle = cText;
+      ctx.font = "600 12px " + cssVar("--font-sans");
+      ctx.fillText(`HWUI/Skia Rasterize: ${d.renderMs.toFixed(1)}ms`, Math.min(rEnd + 8, W - 210), lanes[1].y + 28);
+
+      // Worker Bar
+      if (d.workerMs > 0) {
+        const wEnd = toX(d.workerMs);
+        ctx.fillStyle = vsyncMode === "before" ? cAmber : cTeal;
+        ctx.beginPath();
+        ctx.roundRect(leftPad + 2, lanes[2].y + 8, Math.max(14, wEnd - leftPad - 2), 32, 6);
+        ctx.fill();
+        ctx.fillStyle = cText;
+        ctx.font = "600 12px " + cssVar("--font-sans");
+        ctx.fillText(`${d.workerMs.toFixed(1)}ms — ${d.workerLabel}`, Math.min(wEnd + 8, W - 440), lanes[2].y + 28);
+      } else {
+        ctx.fillStyle = cMuted;
+        ctx.font = "600 12px " + cssVar("--font-sans");
+        ctx.fillText("⏸ " + d.workerLabel, leftPad + 12, lanes[2].y + 28);
+      }
+
+      // KPIs
+      const dropped = jank ? Math.ceil(d.mainMs / budget) - 1 : 0;
+      const kpiHtml = `
+        <div class="kpi">
+          <div class="k-label">Ngân sách VSync (${vsyncHz}Hz)</div>
+          <div class="k-val val-primary">${budget.toFixed(2)} ms</div>
+          <div class="k-note">Công thức T = 1000 / ${vsyncHz}</div>
+        </div>
+        <div class="kpi">
+          <div class="k-label">Tải Main Thread</div>
+          <div class="k-val ${jank ? "val-bad" : "val-good"}">${d.mainMs.toFixed(1)} ms</div>
+          <div class="k-note">${jank ? "Vượt ngưỡng → Gây Jank" : "Nằm gọn trong ngân sách"}</div>
+        </div>
+        <div class="kpi">
+          <div class="k-label">Số khung bị rớt (Dropped)</div>
+          <div class="k-val ${dropped > 0 ? "val-bad" : "val-good"}">${dropped} frames</div>
+          <div class="k-note">${dropped > 0 ? "Người dùng thấy khựng rõ rệt" : "Mượt tuyệt đối " + vsyncHz + " fps"}</div>
+        </div>
+        <div class="kpi">
+          <div class="k-label">Tác động Bộ nhớ (RAM)</div>
+          <div class="k-val ${vsyncMode === "before" ? "val-warn" : "val-good"}" style="font-size: 16px;">${d.ram}</div>
+          <div class="k-note">${d.note}</div>
+        </div>
+      `;
+      document.getElementById("vsyncKpis").innerHTML = kpiHtml;
+    }
+
+    // Concentric Ring Interactive Details
+    const RING_INFO = {
+      "43": {
+        title: "Vòng ngoài — Trụ cột 4.3: RuntimeArbiter (Nhạc trưởng tài nguyên)",
+        badge: "Điều phối trung tâm (AppContainer)",
+        points: [
+          "Cấp 3 làn thực thi có kỷ luật (<code>INTERACTIVE</code>, <code>PREFETCH</code> có cổng tạm dừng, <code>IO_DB</code>) thay thế cho 6 pool rời rạc hiện có.",
+          "Đọc tín hiệu cuộn từ <code>RecyclerView</code> và độ trễ khung từ <code>Choreographer</code> (có vùng trễ Hysteresis) để tạm dừng prefetch &amp; gộp vẽ lại HUD.",
+          "Nhận <code>ComponentCallbacks2.onTrimMemory()</code> tại <code>MyApplication</code> để thoái hóa phân tầng cache của cả 4.1 và 4.2."
+        ]
+      },
+      "41": {
+        title: "Vòng giữa A — Trụ cột 4.1: Unified Flattened Block Rendering",
+        badge: "Feed • PostDetail • Comments • Compose",
+        points: [
+          "Hợp nhất hiển thị của Feed (<code>FeedAdapter</code>), Chi tiết bài viết (<code>PostDetailActivity</code>) và Bình luận (<code>CommentsAdapter</code>) thành cùng một mô hình danh sách <code>ContentBlock</code> phẳng trên <code>RecyclerView</code>.",
+          "Đẩy parse HTML AST và đo chữ tiếng Việt (<code>StaticLayout</code>) sang luồng nền của <code>RuntimeArbiter</code>.",
+          "Tháo bỏ hoàn toàn <code>WebView + NestedScrollView</code> ở trang đọc bài; chỉ giữ 1 <code>EditorWebViewPool</code> ấm sẵn cho <code>ComposeActivity</code>."
+        ]
+      },
+      "42": {
+        title: "Vòng giữa B — Trụ cột 4.2: Stride-Aware ROI & Adaptive AI Pipeline",
+        badge: "ScreenCaptureService • FactCheckHelperActivity",
+        points: [
+          "Chuyển toàn bộ <code>ImageReader</code> và <code>VirtualDisplay</code> sang <code>HandlerThread(\"OocCaptureWorker\")</code>, mượn <code>CriticalWindowToken</code> từ 4.3 để không bị tranh CPU.",
+          "Cắt thẳng vùng ROI từ <code>ByteBuffer</code> theo <code>rowStride</code> / <code>pixelStride</code> vào <code>RoiBitmapPool</code> — xóa sổ hoàn toàn Bitmap toàn màn hình 10–15MB.",
+          "Thống nhất <code>AdaptiveAiImagePreparer</code> cho cả chụp màn hình lẫn kiểm chứng ảnh từ URL bài viết."
+        ]
+      }
+    };
+
+    function showRingDetail(id) {
+      const info = RING_INFO[id];
+      document.getElementById("ringDetailBody").innerHTML = `
+        <div style="margin-bottom: 8px;"><span class="badge b-blue">${info.badge}</span></div>
+        <h4 style="margin: 0 0 10px; font-size: 16px;">${info.title}</h4>
+        <ul style="padding-left: 19px; margin: 0; color: var(--text-muted); font-size: 13.8px;">
+          ${info.points.map(p => `<li style="margin-bottom: 7px;">${p}</li>`).join("")}
+        </ul>
+      `;
+    }
+    document.querySelectorAll(".ring-btn").forEach(g => {
+      g.addEventListener("click", () => showRingDetail(g.getAttribute("data-ring")));
+    });
+    showRingDetail("43");
+
+    // =========================================================================
+    // TAB 4.1: HIT-TEST DEMO & AST VIRTUALIZATION STEPPER
+    // =========================================================================
+    const btnToggleHitRects = document.getElementById("btnToggleHitRects");
+    let showBounds = true;
+    btnToggleHitRects.addEventListener("click", () => {
+      showBounds = !showBounds;
+      btnToggleHitRects.classList.toggle("active", showBounds);
+      document.querySelectorAll("#flatCardDemo .hit-zone").forEach(z => z.classList.toggle("show-bounds", showBounds));
+    });
+    document.querySelectorAll("#flatCardDemo .hit-zone").forEach(z => {
+      const handler = () => {
+        document.getElementById("hitStatus").textContent = "🎯 Hit-Test trúng: " + z.getAttribute("data-hit");
+      };
+      z.addEventListener("mouseenter", handler);
+      z.addEventListener("click", handler);
+    });
+
+    const AST_STAGES = [
+      {
+        title: "Bước 1 — Dữ liệu HTML thô từ API / PrefetchCache (post.contentHtml)",
+        desc: "Nội dung HTML xuất từ editor.html hoặc backend bài báo. Cách cũ nhồi thẳng chuỗi này vào Chromium WebView gây khựng 200–400ms & tốn 30–60MB RAM.",
+        html: `<pre class="code-block">&lt;h2&gt;Cảnh báo ảnh cắt ghép sai ngữ cảnh&lt;/h2&gt;
+&lt;p&gt;Bức ảnh lan truyền sáng nay thực chất được chụp từ &lt;b&gt;năm 2021&lt;/b&gt;, xem nguồn tại &lt;a href="https://example.org/fact"&gt;báo cáo gốc&lt;/a&gt;.&lt;/p&gt;
+&lt;blockquote&gt;"Luôn đối chiếu thời điểm gốc của hình ảnh trước khi chia sẻ."&lt;/blockquote&gt;
+&lt;img src="https://cdn.socialapp/img/demo_01.jpg" alt="Ảnh hiện trường" /&gt;
+&lt;figcaption&gt;Ảnh gốc được chụp tại hội thảo khoa học 2021.&lt;/figcaption&gt;
+&lt;p&gt;Các chuyên gia khuyến nghị dùng công cụ kiểm chứng OOC tích hợp sẵn...&lt;/p&gt;</pre>`
+      },
+      {
+        title: "Bước 2 — HtmlBlockAstParser (Chạy trên Worker Thread — ~1–2ms)",
+        desc: "Phân tách cấu trúc thẻ HTML thành cây cú pháp trừu tượng (AST) rồi duỗi phẳng thành danh sách ContentBlock bất biến. Thẻ nội dòng (&lt;b&gt;, &lt;i&gt;, &lt;a&gt;) được gói vào SpannableStringBuilder kèm ClickableSpan mở CustomTabsIntent.",
+        html: `
+          <div class="block-item"><div><strong>[0] DetailHeaderBlock</strong> <span class="badge b-blue">Category + Title 25sp + Byline + Cover</span></div><code>id = "post_42_header"</code></div>
+          <div class="block-item"><div><strong>[1] RichTextBlock (H2)</strong> — <em>"Cảnh báo ảnh cắt ghép sai ngữ cảnh"</em></div><code>style = SERIF_H2</code></div>
+          <div class="block-item"><div><strong>[2] RichTextBlock (P)</strong> — Spannable với <code>StyleSpan(BOLD)</code> + <code>ClickableSpan(url)</code></div><code>links = 1</code></div>
+          <div class="block-item"><div><strong>[3] QuoteBlock</strong> — Nền <code>#F8FAFC</code> + thanh trái <code>#1E5AA8</code></div><code>italic serif</code></div>
+          <div class="block-item"><div><strong>[4] InlineImageBlock</strong> — URL ảnh + caption đi kèm</div><code>preload → L2</code></div>
+          <div class="block-item"><div><strong>[5] RichTextBlock (P)</strong> → <strong>[6] DetailActionBlock</strong> (Vote / Comments / FactCheck)</div><code>footer</code></div>
+        `
+      },
+      {
+        title: "Bước 3 — BlockPrecomputer (Chạy trên Worker Thread — L1 Layout Cache)",
+        desc: "Trước khi gắn vào RecyclerView, hệ thống tính chiều rộng khả dụng W_avail = screenWidth − horizontalPadding và dựng sẵn StaticLayout bằng Minikin/HarfBuzz ngoài Main Thread.",
+        html: `
+          <div class="formula-box">
+            <span class="formula-label">Khóa bộ đệm L1 BlockLayoutCache (chống lỗi khi xoay màn hình)</span>
+            CacheKey = (postId, updatedAtHash, availableWidthPx)  →  List&lt;MeasuredContentBlock&gt;
+          </div>
+          <div class="grid-2">
+            <div class="kpi"><div class="k-label">StaticLayout dựng sẵn</div><div class="k-val val-good">100% Off-Main</div><div class="k-note">Ngắt dòng tiếng Việt có dấu + đo chiều cao chính xác từng khối</div></div>
+            <div class="kpi"><div class="k-label">L2 Glide Preload</div><div class="k-val val-primary">InlineImageBlock</div><div class="k-note">Nạp trước ảnh đầu bài vào Memory/Disk Cache khi Arbiter rảnh</div></div>
+          </div>
+        `
+      },
+      {
+        title: "Bước 4 — Viewport Virtualization trên RecyclerView (Main Thread < 2ms/bind)",
+        desc: "Khác với WebView dựng toàn bộ DOM một lúc, RecyclerView chỉ giữ 3–4 khối đang lọt trong màn hình (màu xanh) và tái chế (recycle) các khối ngoài tầm nhìn qua UnifiedBlockViewPool.",
+        html: `
+          <div style="font-size: 12.5px; color: var(--text-subtle); margin-bottom: 8px;">Khung nhìn hiện tại của điện thoại (Viewport): chỉ vẽ khối [1] đến [4], bỏ qua khối ngoài màn hình!</div>
+          <div class="block-item recycled"><div><strong>[0] DetailHeaderBlock</strong> — Đã cuộn qua phía trên</div><span class="badge b-amber">Recycled → L3 Pool</span></div>
+          <div class="block-item in-viewport"><div><strong>[1] RichTextBlock (H2)</strong> — <code>staticLayout.draw(canvas)</code></div><span class="badge b-green">VISIBLE • 0.3ms</span></div>
+          <div class="block-item in-viewport"><div><strong>[2] RichTextBlock (P)</strong> — <code>staticLayout.draw(canvas)</code> + Link hit-test</div><span class="badge b-green">VISIBLE • 0.4ms</span></div>
+          <div class="block-item in-viewport"><div><strong>[3] QuoteBlock</strong> — 1 lệnh <code>drawRect</code> + <code>staticLayout.draw</code></div><span class="badge b-green">VISIBLE • 0.3ms</span></div>
+          <div class="block-item in-viewport"><div><strong>[4] InlineImageBlock</strong> — <code>Bitmap.Config.HARDWARE</code> từ L2</div><span class="badge b-green">VISIBLE • GPU Direct</span></div>
+          <div class="block-item recycled"><div><strong>[5..N] Các khối phía dưới</strong> — Chưa cần tạo View</div><span class="badge b-amber">Lazy Virtualized</span></div>
+        `
+      }
+    ];
+
+    function renderAstStage(idx) {
+      const s = AST_STAGES[idx];
+      document.getElementById("astStageView").innerHTML = `
+        <div style="font-weight: 750; font-size: 14.5px; margin-bottom: 4px; color: var(--primary);">${s.title}</div>
+        <div style="font-size: 13.5px; color: var(--text-muted); margin-bottom: 12px;">${s.desc}</div>
+        ${s.html}
+      `;
+    }
+    document.querySelectorAll("#astStepper .p-step").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#astStepper .p-step").forEach(b => b.classList.toggle("active", b === btn));
+        renderAstStage(Number(btn.getAttribute("data-step")));
+      });
+    });
+    renderAstStage(0);
+
+    // =========================================================================
+    // TAB 4.2: STRIDE-AWARE ROI BUFFER SIMULATOR
+    // =========================================================================
+    const SCREEN_W = 1080, SCREEN_H = 2400, PIXEL_STRIDE = 4;
+    const rngRoiX = document.getElementById("rngRoiX");
+    const rngRoiY = document.getElementById("rngRoiY");
+    const rngRoiW = document.getElementById("rngRoiW");
+    const rngRoiH = document.getElementById("rngRoiH");
+    const rngPad = document.getElementById("rngPad");
+
+    [rngRoiX, rngRoiY, rngRoiW, rngRoiH, rngPad].forEach(el => el.addEventListener("input", drawRoi));
+
+    function drawRoi() {
+      const canvas = document.getElementById("roiCanvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const W = canvas.width, H = canvas.height;
+      ctx.clearRect(0, 0, W, H);
+
+      let rx = Number(rngRoiX.value);
+      let ry = Number(rngRoiY.value);
+      let rw = Number(rngRoiW.value);
+      let rh = Number(rngRoiH.value);
+      const padBytes = Number(rngPad.value);
+
+      if (rx + rw > SCREEN_W) rw = SCREEN_W - rx;
+      if (ry + rh > SCREEN_H) rh = SCREEN_H - ry;
+
+      document.getElementById("lblRoiX").textContent = rx + " px";
+      document.getElementById("lblRoiY").textContent = ry + " px";
+      document.getElementById("lblRoiW").textContent = rw + " px";
+      document.getElementById("lblRoiH").textContent = rh + " px";
+      document.getElementById("lblPad").textContent = padBytes + " B";
+
+      const rowStride = SCREEN_W * PIXEL_STRIDE + padBytes;
+      const fullBytes = rowStride * SCREEN_H;
+      const oldPeakMB = ((SCREEN_W + padBytes / 4) * SCREEN_H * 4 + rw * rh * 4) / (1024 * 1024);
+      const roiBytes = rw * rh * PIXEL_STRIDE;
+      const roiMB = roiBytes / (1024 * 1024);
+      const savedPct = Math.max(0, (1 - roiBytes / fullBytes) * 100);
+      const firstOffset = ry * rowStride + rx * PIXEL_STRIDE;
+      const lastOffset = (ry + rh - 1) * rowStride + rx * PIXEL_STRIDE;
+
+      // Draw Visual Memory Map
+      const boxX = 36, boxY = 30;
+      const screenDrawW = 290, screenDrawH = 250;
+      const padDrawW = padBytes > 0 ? Math.max(22, (padBytes / 256) * 65) : 0;
+
+      // Active Pixel Buffer
+      ctx.fillStyle = cssVar("--surface");
+      ctx.strokeStyle = cssVar("--border-strong");
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(boxX, boxY, screenDrawW, screenDrawH);
+      ctx.strokeRect(boxX, boxY, screenDrawW, screenDrawH);
+
+      // Subtle scanlines
+      ctx.strokeStyle = cssVar("--border");
+      ctx.lineWidth = 0.7;
+      for (let i = 1; i < 16; i++) {
+        const ly = boxY + (i / 16) * screenDrawH;
+        ctx.beginPath();
+        ctx.moveTo(boxX, ly);
+        ctx.lineTo(boxX + screenDrawW + padDrawW, ly);
+        ctx.stroke();
+      }
+
+      // GPU Padding Region
+      if (padDrawW > 0) {
+        ctx.fillStyle = cssVar("--amber-soft");
+        ctx.strokeStyle = cssVar("--amber");
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(boxX + screenDrawW, boxY, padDrawW, screenDrawH);
+        ctx.strokeRect(boxX + screenDrawW, boxY, padDrawW, screenDrawH);
+
+        ctx.save();
+        ctx.translate(boxX + screenDrawW + padDrawW / 2 + 4, boxY + screenDrawH / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillStyle = cssVar("--amber");
+        ctx.font = "700 11px " + cssVar("--font-mono");
+        ctx.textAlign = "center";
+        ctx.fillText(`rowPadding (${padBytes}B)`, 0, 0);
+        ctx.restore();
+      }
+
+      // ROI Highlight
+      const sx = boxX + (rx / SCREEN_W) * screenDrawW;
+      const sy = boxY + (ry / SCREEN_H) * screenDrawH;
+      const sw = (rw / SCREEN_W) * screenDrawW;
+      const sh = (rh / SCREEN_H) * screenDrawH;
+
+      ctx.fillStyle = cssVar("--teal-soft");
+      ctx.strokeStyle = cssVar("--teal");
+      ctx.lineWidth = 2.5;
+      ctx.fillRect(sx, sy, sw, sh);
+      ctx.strokeRect(sx, sy, sw, sh);
+
+      // Draw Stride Jump Arrows inside ROI
+      ctx.strokeStyle = cssVar("--primary");
+      ctx.lineWidth = 1.3;
+      const steps = 4;
+      for (let i = 0; i < steps; i++) {
+        const yRow = sy + ((i + 0.5) / steps) * sh;
+        ctx.beginPath();
+        ctx.moveTo(sx + 3, yRow);
+        ctx.lineTo(sx + sw - 3, yRow);
+        ctx.stroke();
+      }
+
+      // Labels
+      ctx.fillStyle = cssVar("--text");
+      ctx.font = "700 11.5px " + cssVar("--font-mono");
+      ctx.fillText(`← width = ${SCREEN_W}px (${SCREEN_W * 4}B) →`, boxX + 20, boxY - 10);
+      ctx.fillStyle = cssVar("--teal");
+      ctx.font = "800 12px " + cssVar("--font-mono");
+      ctx.fillText(`ROI ${rw}×${rh}`, sx + 6, Math.max(boxY + 14, sy + 18));
+
+      // Legend on right side
+      const lx = boxX + screenDrawW + padDrawW + 18;
+      ctx.fillStyle = cssVar("--text");
+      ctx.font = "700 12px " + cssVar("--font-sans");
+      ctx.fillText("Chú giải bộ đệm:", lx, boxY + 16);
+
+      const items = [
+        { color: cssVar("--teal"), text: "Vùng ROI được copy" },
+        { color: cssVar("--border-strong"), text: "Vùng bỏ qua (0 copy)" },
+        { color: cssVar("--amber"), text: "GPU rowPadding" },
+        { color: cssVar("--primary"), text: "Mỗi bước nhảy rowStride" }
+      ];
+      items.forEach((it, idx) => {
+        const iy = boxY + 38 + idx * 28;
+        ctx.fillStyle = it.color;
+        ctx.fillRect(lx, iy - 10, 12, 12);
+        ctx.fillStyle = cssVar("--text-muted");
+        ctx.font = "600 11.5px " + cssVar("--font-sans");
+        ctx.fillText(it.text, lx + 18, iy);
+      });
+
+      // Bottom bracket showing rowStride
+      const by = boxY + screenDrawH + 18;
+      ctx.strokeStyle = cssVar("--primary");
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(boxX, by - 5); ctx.lineTo(boxX, by);
+      ctx.lineTo(boxX + screenDrawW + padDrawW, by);
+      ctx.lineTo(boxX + screenDrawW + padDrawW, by - 5);
+      ctx.stroke();
+      ctx.fillStyle = cssVar("--primary");
+      ctx.font = "700 11.5px " + cssVar("--font-mono");
+      ctx.fillText(`rowStride = ${rowStride.toLocaleString()} bytes/row`, boxX + 45, by + 13);
+
+      // Formula & Code Preview
+      document.getElementById("roiFormulaBox").innerHTML = `
+        <span class="formula-label">Tính tọa độ byte thực tế trên Image.Plane[0]</span>
+        rowStride = ${SCREEN_W} × 4 + ${padBytes} = <strong>${rowStride.toLocaleString()} B</strong><br>
+        Dòng đầu (y=${ry}): offset = ${ry} × ${rowStride} + ${rx} × 4 = <strong>${firstOffset.toLocaleString()} B</strong><br>
+        Dòng cuối (y=${ry + rh - 1}): offset = <strong>${lastOffset.toLocaleString()} B</strong> (mỗi dòng chỉ đọc <strong>${(rw * 4).toLocaleString()} B</strong>)
+      `;
+
+      document.getElementById("roiCodePreview").textContent =
+`// Chạy trên HandlerThread("OocCaptureWorker") — KHÔNG đụng Main Thread
+int roiRowBytes = ${rw} * 4;
+for (int row = 0; row < ${rh}; row++) {
+    int srcOffset = (${ry} + row) * ${rowStride} + ${rx} * 4;
+    srcBuffer.position(srcOffset);
+    srcBuffer.get(rowScratch, 0, roiRowBytes);
+    roiDirectBuf.put(rowScratch, 0, roiRowBytes);
+}
+roiDirectBuf.rewind();
+roiBitmap.copyPixelsFromBuffer(roiDirectBuf); // Pooled ${rw}x${rh} Bitmap`;
+
+      // KPIs
+      document.getElementById("roiKpis").innerHTML = `
+        <div class="kpi">
+          <div class="k-label">RAM Đỉnh (Cách cũ)</div>
+          <div class="k-val val-bad">${oldPeakMB.toFixed(2)} MB</div>
+          <div class="k-note">Full Bitmap + Crop Bitmap trên Main</div>
+        </div>
+        <div class="kpi">
+          <div class="k-label">RAM Vùng ROI (Cách mới)</div>
+          <div class="k-val val-good">${roiMB.toFixed(2)} MB</div>
+          <div class="k-note">Lấy lại từ RoiBitmapPool (0 GC mới)</div>
+        </div>
+        <div class="kpi">
+          <div class="k-label">Giảm băng thông copy</div>
+          <div class="k-val val-primary">${savedPct.toFixed(1)}%</div>
+          <div class="k-note">Chỉ đọc ${(roiBytes / 1024).toFixed(0)} KB thay vì ${(fullBytes / 1024).toFixed(0)} KB</div>
+        </div>
+        <div class="kpi">
+          <div class="k-label">Chặn Main Thread</div>
+          <div class="k-val val-good">~0 ms</div>
+          <div class="k-note">Cách cũ: 500–1500 ms (PNG 100%)</div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // TAB 4.3: RUNTIME ARBITER & HYSTERESIS & MEMORY DEGRADATION SIMULATOR
+    // =========================================================================
+    let arbMode = "IDLE"; // IDLE | SCROLL | CAPTURE
+    let experimentIsolation = false;
+    let promotedActive = false;
+    let memTier = 0;
+
+    // Hysteresis State Machine
+    let frameHistory = [10, 11, 10, 12, 11, 10, 11, 12, 10, 11, 10, 11, 12, 10, 11, 10];
+    let badStreak = 0;
+    let goodStreak = 16;
+    let hystThrottled = false;
+
+    function isPrefetchPaused() {
+      if (experimentIsolation) return false;
+      return arbMode === "SCROLL" || arbMode === "CAPTURE" || hystThrottled || memTier >= 3;
+    }
+
+    function renderArbiter() {
+      const paused = isPrefetchPaused();
+
+      // Lane 1: INTERACTIVE
+      document.getElementById("badgeL1").textContent = "RUNNING (Priority -4)";
+      const l1Tasks = [
+        `<span class="task-chip running">Active AST Parse</span>`,
+        `<span class="task-chip running">StaticLayout Visible</span>`,
+        arbMode === "CAPTURE" ? `<span class="task-chip running">ROI Capture + AI Prep</span>` : `<span class="task-chip running">DiffUtil</span>`
+      ];
+      if (promotedActive) {
+        l1Tasks.unshift(`<span class="task-chip promoted">⚡ PROMOTED: LATE_HIT PostDetail</span>`);
+      }
+      document.getElementById("tasksL1").innerHTML = l1Tasks.join("");
+
+      // Lane 2: PREFETCH
+      const lane2El = document.getElementById("lanePrefetch");
+      lane2El.classList.toggle("paused", paused && !promotedActive);
+      lane2El.classList.toggle("promoted", promotedActive);
+      const b2 = document.getElementById("badgeL2");
+      if (experimentIsolation) {
+        b2.className = "badge b-purple";
+        b2.textContent = "ISOLATION BYPASS (Benchmark)";
+      } else if (paused) {
+        b2.className = "badge b-amber";
+        b2.textContent = memTier >= 3 ? "FROZEN (Tier 3 RAM)" : "PAUSED GATE (Nhường UI)";
+      } else {
+        b2.className = "badge b-green";
+        b2.textContent = memTier === 2 ? "OPEN (Depth=1)" : "OPEN (Priority +10)";
+      }
+
+      const l2Class = paused ? "waiting" : "running";
+      const l2Prefix = paused ? "⏸ " : "▶ ";
+      document.getElementById("tasksL2").innerHTML = [
+        `<span class="task-chip ${l2Class}">${l2Prefix}Markov Prefetch Next</span>`,
+        `<span class="task-chip ${l2Class}">${l2Prefix}L1 Layout Warmup</span>`,
+        `<span class="task-chip ${l2Class}">${l2Prefix}L2 Glide Preload</span>`
+      ].join("");
+
+      // Lane 3: IO_DB & HUD
+      const b3 = document.getElementById("badgeL3");
+      if (arbMode === "SCROLL" || arbMode === "CAPTURE") {
+        b3.className = "badge b-amber";
+        b3.textContent = "HUD DEFERRED (0 Hz)";
+      } else {
+        b3.className = "badge b-blue";
+        b3.textContent = "HUD COALESCED (≤ 4 Hz)";
+      }
+      document.getElementById("tasksL3").innerHTML = [
+        `<span class="task-chip running">MetricsLogger CSV</span>`,
+        `<span class="task-chip running">SQLite History IO</span>`,
+        `<span class="task-chip ${(arbMode === "SCROLL" || arbMode === "CAPTURE") ? "waiting" : "running"}">Overlay HUD ${(arbMode === "SCROLL" || arbMode === "CAPTURE") ? "(Hoãn vẽ)" : "(Gộp 250ms)"}</span>`
+      ].join("");
+
+      drawHysteresis();
+    }
+
+    function drawHysteresis() {
+      const canvas = document.getElementById("hystCanvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const W = canvas.width, H = canvas.height;
+      ctx.clearRect(0, 0, W, H);
+
+      const padL = 42, padR = 16, padT = 18, padB = 26;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const maxMs = 36;
+      const toY = ms => padT + plotH - (Math.min(maxMs, ms) / maxMs) * plotH;
+
+      // Threshold lines: 16.6ms (VSync) and 25ms (1.5x VSync Jank Trigger)
+      const yBudget = toY(16.67);
+      const yTrigger = toY(25.0);
+
+      // Shaded danger band > 25ms
+      ctx.fillStyle = cssVar("--danger-soft");
+      ctx.fillRect(padL, padT, plotW, yTrigger - padT);
+
+      // Trigger line
+      ctx.strokeStyle = cssVar("--danger");
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(padL, yTrigger); ctx.lineTo(W - padR, yTrigger); ctx.stroke();
+      ctx.fillStyle = cssVar("--danger");
+      ctx.font = "700 10.5px " + cssVar("--font-mono");
+      ctx.fillText("25ms (1.5x)", 2, yTrigger + 3);
+
+      // 16.6ms line
+      ctx.strokeStyle = cssVar("--primary");
+      ctx.beginPath(); ctx.moveTo(padL, yBudget); ctx.lineTo(W - padR, yBudget); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = cssVar("--primary");
+      ctx.fillText("16.6ms", 4, yBudget + 3);
+
+      // Bars for recent frames
+      const data = frameHistory.slice(-22);
+      const barW = Math.max(8, (plotW / data.length) - 4);
+      data.forEach((ms, i) => {
+        const x = padL + i * (plotW / data.length) + 2;
+        const y = toY(ms);
+        const h = padT + plotH - y;
+        ctx.fillStyle = ms > 25 ? cssVar("--danger") : (ms > 16.67 ? cssVar("--amber") : cssVar("--success"));
+        ctx.beginPath();
+        ctx.roundRect(x, y, barW, h, 3);
+        ctx.fill();
+      });
+
+      // Baseline
+      ctx.strokeStyle = cssVar("--border-strong");
+      ctx.beginPath(); ctx.moveTo(padL, padT + plotH); ctx.lineTo(W - padR, padT + plotH); ctx.stroke();
+
+      const badge = document.getElementById("hystStateBadge");
+      badge.className = hystThrottled ? "badge b-red" : "badge b-green";
+      badge.textContent = hystThrottled ? "STATE: JANK_THROTTLED" : "STATE: NORMAL";
+
+      document.getElementById("hystNote").textContent =
+        `badStreak=${badStreak}/3 (vào THROTTLED) | goodStreak=${goodStreak}/15 (mở lại NORMAL) — Chống nhấp nháy bật/tắt cổng Prefetch!`;
+    }
+
+    document.querySelectorAll("[data-arb]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        arbMode = btn.getAttribute("data-arb");
+        document.querySelectorAll("[data-arb]").forEach(b => b.classList.toggle("active", b === btn));
+        renderArbiter();
+      });
+    });
+
+    document.getElementById("btnInjectBadFrame").addEventListener("click", () => {
+      const val = 27 + Math.round(Math.random() * 7);
+      frameHistory.push(val);
+      badStreak++;
+      goodStreak = 0;
+      if (badStreak >= 3) hystThrottled = true;
+      renderArbiter();
+    });
+
+    document.getElementById("btnInjectCleanFrames").addEventListener("click", () => {
+      for (let i = 0; i < 5; i++) {
+        frameHistory.push(9 + Math.round(Math.random() * 4));
+        goodStreak++;
+        badStreak = 0;
+        if (goodStreak >= 15) hystThrottled = false;
+      }
+      renderArbiter();
+    });
+
+    document.getElementById("btnTriggerLateHit").addEventListener("click", () => {
+      promotedActive = true;
+      renderArbiter();
+      setTimeout(() => {
+        promotedActive = false;
+        renderArbiter();
+      }, 2400);
+    });
+
+    const btnExp = document.getElementById("btnToggleExperiment");
+    btnExp.addEventListener("click", () => {
+      experimentIsolation = !experimentIsolation;
+      btnExp.classList.toggle("active", experimentIsolation);
+      btnExp.textContent = experimentIsolation ? "🧪 Experiment Isolation: BẬT" : "🧪 Experiment Isolation: TẮT";
+      renderArbiter();
+    });
+
+    // Memory Pressure Tier Simulator
+    const MEM_CONFIG = [
+      {
+        badge: "TIER 0: NORMAL (Heap < 70%)", cls: "b-green",
+        note: "Tất cả bộ đệm L1/L2/L3, PrefetchCache và EditorWebViewPool hoạt động đủ công suất.",
+        bars: [
+          { name: "L1 BlockLayoutCache (AST + StaticLayout)", pct: 100, val: "100% (40 bài)", color: "var(--primary)" },
+          { name: "PrefetchCache (Dữ liệu màn hình)", pct: 100, val: "100% (Đủ TTL)", color: "var(--teal)" },
+          { name: "Glide L2 Memory Cache", pct: 100, val: "100% (ARGB/HW)", color: "var(--success)" },
+          { name: "L3 UnifiedBlockViewPool + RoiBitmapPool", pct: 100, val: "100% (Sẵn sàng)", color: "var(--purple)" },
+          { name: "EditorWebViewPool (ComposeActivity)", pct: 100, val: "1 WebView ấm sẵn", color: "var(--amber)" }
+        ]
+      },
+      {
+        badge: "TIER 1: MODERATE (TRIM_MEMORY_RUNNING_MODERATE)", cls: "b-amber",
+        note: "Cắt 50% L1 Layout Cache, dọn entry hết hạn ở PrefetchCache và thu gọn ViewHolder dư thừa trong L3 Pool.",
+        bars: [
+          { name: "L1 BlockLayoutCache (AST + StaticLayout)", pct: 50, val: "50% (Cắt nửa LRU)", color: "var(--amber)" },
+          { name: "PrefetchCache (Dữ liệu màn hình)", pct: 65, val: "65% (Xóa hết hạn)", color: "var(--teal)" },
+          { name: "Glide L2 Memory Cache", pct: 80, val: "80%", color: "var(--success)" },
+          { name: "L3 UnifiedBlockViewPool + RoiBitmapPool", pct: 50, val: "50% (Cắt dư)", color: "var(--amber)" },
+          { name: "EditorWebViewPool (ComposeActivity)", pct: 100, val: "Giữ ấm (nếu đang mở)", color: "var(--amber)" }
+        ]
+      },
+      {
+        badge: "TIER 2: LOW / UI_HIDDEN (Heap > 82%)", cls: "b-amber",
+        note: "Gọi Glide.trimMemory(), hủy EditorWebViewPool nếu ComposeActivity không mở, xóa L1/L3 dư, hạ độ sâu prefetch xuống MAX_TARGETS = 1.",
+        bars: [
+          { name: "L1 BlockLayoutCache (AST + StaticLayout)", pct: 20, val: "20% (Chỉ màn hiện tại)", color: "var(--danger)" },
+          { name: "PrefetchCache (Dữ liệu màn hình)", pct: 30, val: "30% (Depth = 1)", color: "var(--amber)" },
+          { name: "Glide L2 Memory Cache", pct: 35, val: "35% (trimMemory)", color: "var(--amber)" },
+          { name: "L3 UnifiedBlockViewPool + RoiBitmapPool", pct: 20, val: "20% (Tối thiểu)", color: "var(--danger)" },
+          { name: "EditorWebViewPool (ComposeActivity)", pct: 0, val: "0% (Đã giải phóng ~40MB)", color: "var(--danger)" }
+        ]
+      },
+      {
+        badge: "TIER 3: CRITICAL / LMKD (onLowMemory)", cls: "b-red",
+        note: "Khẩn cấp tránh bị Android LMKD giết tiến trình: Glide.clearMemory(), hủy toàn bộ Prefetch in-flight, xả sạch Cache & đóng băng Lane PREFETCH.",
+        bars: [
+          { name: "L1 BlockLayoutCache (AST + StaticLayout)", pct: 0, val: "0% (Cleared)", color: "var(--danger)" },
+          { name: "PrefetchCache (Dữ liệu màn hình)", pct: 0, val: "0% (Cancelled & Cleared)", color: "var(--danger)" },
+          { name: "Glide L2 Memory Cache", pct: 0, val: "0% (clearMemory)", color: "var(--danger)" },
+          { name: "L3 UnifiedBlockViewPool + RoiBitmapPool", pct: 0, val: "0% (Cleared)", color: "var(--danger)" },
+          { name: "EditorWebViewPool (ComposeActivity)", pct: 0, val: "0% (Destroyed)", color: "var(--danger)" }
+        ]
+      }
+    ];
+
+    function renderMemTier() {
+      const cfg = MEM_CONFIG[memTier];
+      const badge = document.getElementById("memTierBadge");
+      badge.className = "badge " + cfg.cls;
+      badge.textContent = cfg.badge;
+      document.getElementById("memActionNote").textContent = "👉 Hành động hệ thống: " + cfg.note;
+
+      document.getElementById("memBarsContainer").innerHTML = cfg.bars.map(b => `
+        <div class="mem-bar-row">
+          <div class="mem-bar-meta">
+            <span>${b.name}</span>
+            <strong style="font-family: var(--font-mono); font-size: 12px;">${b.val}</strong>
+          </div>
+          <div class="mem-track">
+            <div class="mem-fill" style="width: ${b.pct}%; background: ${b.color};"></div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    document.querySelectorAll("[data-mem]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        memTier = Number(btn.getAttribute("data-mem"));
+        document.querySelectorAll("[data-mem]").forEach(b => b.classList.toggle("active", b === btn));
+        renderMemTier();
+        renderArbiter();
+      });
+    });
+
+    // Initial Renders
+    drawVsync();
+    drawRoi();
+    renderMemTier();
+    renderArbiter();
+  </script>
+</body>
+</html>

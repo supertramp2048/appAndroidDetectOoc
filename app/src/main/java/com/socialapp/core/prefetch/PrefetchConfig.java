@@ -32,9 +32,9 @@ public final class PrefetchConfig {
     public static final long VIEWPORT_DWELL_THRESHOLD_MS = 450L;
 
     /**
-     * [Ý 1] Default session byte budget for background prefetching over metered 4G/cellular networks (2 MB).
+     * [Ý 1] Default session byte budget for background prefetching over metered 4G/cellular networks (1 MB).
      */
-    public static final long DEFAULT_CELLULAR_PREFETCH_BUDGET_BYTES = 2L * 1024 * 1024;
+    public static final long DEFAULT_CELLULAR_PREFETCH_BUDGET_BYTES = 1024L * 1024;
 
     /**
      * Maximum number of entries retained in RAM heap cache before LRU eviction.

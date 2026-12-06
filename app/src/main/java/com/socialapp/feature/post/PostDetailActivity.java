@@ -60,6 +60,7 @@ public class PostDetailActivity extends TelemetryActivity {
     private long contentRevision;
     private boolean awaitingArticle;
     private boolean contentReady;
+    private boolean fullyDrawnReported;
 
     private final AtomicInteger renderGeneration = new AtomicInteger(0);
     @Nullable
@@ -312,12 +313,27 @@ public class PostDetailActivity extends TelemetryActivity {
 
     private void scheduleContentMeasurement() {
         NavigationTiming timing = contentTiming;
+        if (!contentReady || (timing == null && fullyDrawnReported)) return;
         View content = binding.postDetailRecyclerView;
-        if (timing == null || !contentReady || !content.isAttachedToWindow()) return;
+        if (!content.isAttachedToWindow()) {
+            content.post(this::scheduleContentMeasurement);
+            return;
+        }
         long revision = contentRevision;
         OneShotPreDrawListener.add(content, () -> content.post(() -> {
-            if (timing != contentTiming || contentRevision != revision || !contentReady || !content.isShown()
-                    || isFinishing() || isDestroyed() || !getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.RESUMED)) return;
+            if (contentRevision != revision || !contentReady || !content.isShown()
+                    || binding.postDetailLoadingSkeleton.getVisibility() == View.VISIBLE
+                    || unifiedBlockAdapter.getItemCount() <= 0
+                    || binding.postDetailRecyclerView.getChildCount() <= 0
+                    || isFinishing() || isDestroyed()
+                    || !getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.RESUMED)) {
+                return;
+            }
+            if (!fullyDrawnReported) {
+                fullyDrawnReported = true;
+                reportFullyDrawn();
+            }
+            if (timing == null || timing != contentTiming) return;
             long now = SystemClock.elapsedRealtime();
             if (!timing.markReady(now)) return;
             contentTiming = null;
@@ -404,15 +420,15 @@ public class PostDetailActivity extends TelemetryActivity {
         binding.postDetailErrorState.setVisibility(View.GONE);
         binding.postDetailRecyclerView.setVisibility(View.VISIBLE);
 
-        unifiedBlockAdapter.submitBlocks(assembled);
-        if (contentTiming != null) {
+        final long submitRevision = contentRevision;
+        unifiedBlockAdapter.submitBlocks(assembled, () -> {
+            if (isFinishing() || isDestroyed() || cachedPostId != post.id || cachedHtmlHash != htmlHash
+                    || contentRevision != submitRevision) {
+                return;
+            }
             contentReady = true;
             scheduleContentMeasurement();
-        }
-        binding.postDetailRecyclerView.post(() -> {
-            if (!isFinishing() && !isDestroyed()) {
-                updateReadingProgress();
-            }
+            updateReadingProgress();
         });
     }
 

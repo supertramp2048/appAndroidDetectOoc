@@ -34,6 +34,7 @@ import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -192,7 +193,8 @@ public class PrefetchEngine {
     private BiConsumer<Long, Integer> wasteSink;
     private long cacheGeneration;
     private int cancelledPrefetches;
-    private P5Mode nextP5Mode = P5Mode.LEGACY;
+    private final LiveAdaptiveLambdaTracker liveAdaptiveLambda = new LiveAdaptiveLambdaTracker();
+    private P5Mode nextP5Mode = P5Mode.ADAPTIVE_LAMBDA;
     private AdaptiveLambdaController.Config lambdaConfig = AdaptiveLambdaController.Config.DEFAULT;
     private volatile P5Experiment p5Replay;
 
@@ -421,7 +423,24 @@ public class PrefetchEngine {
 
     public LambdaSnapshot getP5Snapshot() {
         P5Experiment experiment = p5Replay;
-        return experiment == null ? null : experiment.snapshot();
+        if (experiment != null) return experiment.snapshot();
+        if (!simulationMode && currentPolicy == Policy.P5_ADAPTIVE_NETWORK) {
+            return liveAdaptiveLambda.snapshot(nextP5Mode);
+        }
+        return null;
+    }
+
+    LiveAdaptiveLambdaTracker getLiveAdaptiveLambdaTracker() {
+        return liveAdaptiveLambda;
+    }
+
+    public void onRealForegroundLoad(@NonNull ScreenId screenId, @Nullable Bundle params, @NonNull HitType hitType) {
+        if (simulationMode || currentPolicy != Policy.P5_ADAPTIVE_NETWORK || screenId != ScreenId.POST_DETAIL) {
+            return;
+        }
+        String contextualKey = PrefetchCache.buildContextualKey(screenId, params);
+        liveAdaptiveLambda.onForegroundPostDetailLoad(contextualKey, hitType, nextP5Mode);
+        notifyOverlayStateChanged();
     }
 
     public NetworkProfile getCurrentNetwork() {
@@ -661,7 +680,7 @@ public class PrefetchEngine {
         return selected;
     }
 
-    private List<ScreenId> selectRealPrefetchTargets(List<Map.Entry<ScreenId, Double>> predictions) {
+    List<ScreenId> selectRealPrefetchTargets(List<Map.Entry<ScreenId, Double>> predictions) {
         if (currentPolicy != Policy.P5_ADAPTIVE_NETWORK) {
             return selectPrefetchTargets(predictions);
         }
@@ -687,7 +706,14 @@ public class PrefetchEngine {
             double expectedBenefit = p * totalSavedMs;
             double expectedCost = riskLambda * (1.0 - p) * transferMs * costFactor;
             if (expectedBenefit > expectedCost) {
-                selected.add(entry.getKey());
+                if (nextP5Mode == P5Mode.ADAPTIVE_LAMBDA || nextP5Mode == P5Mode.FIXED_LAMBDA) {
+                    double lambda = liveAdaptiveLambda.currentLambda(nextP5Mode);
+                    if (P5Experiment.utility(p, Math.round(totalSavedMs), lambda, bytes) > 0) {
+                        selected.add(entry.getKey());
+                    }
+                } else {
+                    selected.add(entry.getKey());
+                }
             }
         }
         return selected;
@@ -713,6 +739,11 @@ public class PrefetchEngine {
             return;
         }
 
+        if (!simulationMode && currentPolicy == Policy.P5_ADAPTIVE_NETWORK) {
+            String contextualKey = ScreenId.POST_DETAIL.getId() + ":postId=" + post.id;
+            liveAdaptiveLambda.onDwellMovedToKey(contextualKey, nextP5Mode);
+        }
+
         // 1. Preload ảnh thumbnail và avatar của bài viết đang dừng mắt vào Disk/Memory cache của Glide
         preloadPostMediaWithGlide(post);
 
@@ -725,12 +756,23 @@ public class PrefetchEngine {
             Log.d(TAG, "[ViewportDwell] User paused " + dwellDurationMs + "ms on post #" + post.id + " -> Speculative prefetch check");
             this.lastPrefetchActionStatus = "👁 Dừng mắt Post #" + post.id + " (" + dwellDurationMs + "ms) -> Tải trước API + Ảnh";
             notifyOverlayStateChanged();
-            triggerRealBackgroundPrefetch(ScreenId.POST_DETAIL);
+            triggerRealBackgroundPrefetch(ScreenId.POST_DETAIL, currentPolicy == Policy.P5_ADAPTIVE_NETWORK);
         } else if (allowedTargets.contains(ScreenId.POST_DETAIL)) {
             this.lastPrefetchActionStatus = "👁 Dừng mắt Post #" + post.id + " (" + dwellDurationMs + "ms) -> Đã preload ảnh (Sim mode)";
             notifyOverlayStateChanged();
         } else {
-            this.lastPrefetchActionStatus = "👁 Dừng mắt Post #" + post.id + " -> Chỉ preload ảnh (Pareto lọc API)";
+            if (!simulationMode && currentPolicy == Policy.P5_ADAPTIVE_NETWORK
+                    && nextP5Mode == P5Mode.ADAPTIVE_LAMBDA
+                    && liveAdaptiveLambda.currentReason(nextP5Mode) == AdaptiveLambdaController.Reason.HIGH_WASTE) {
+                this.lastPrefetchActionStatus = String.format(
+                        Locale.US,
+                        "⛔ P5 phanh Post #%d (λ=%.7f, HIGH_WASTE)",
+                        post.id,
+                        liveAdaptiveLambda.currentLambda(nextP5Mode)
+                );
+            } else {
+                this.lastPrefetchActionStatus = "👁 Dừng mắt Post #" + post.id + " -> Chỉ preload ảnh (Pareto lọc API)";
+            }
             notifyOverlayStateChanged();
         }
     }
@@ -804,6 +846,10 @@ public class PrefetchEngine {
     }
 
     private void triggerRealBackgroundPrefetch(ScreenId screenId) {
+        triggerRealBackgroundPrefetch(screenId, false);
+    }
+
+    private void triggerRealBackgroundPrefetch(ScreenId screenId, boolean trackLiveAdaptive) {
         Bundle contextParams = buildActiveContextParams(screenId);
         String contextualKey = PrefetchCache.buildContextualKey(screenId, contextParams);
 
@@ -848,6 +894,10 @@ public class PrefetchEngine {
                 cache.putContextual(screenId, contextParams, realData, sizeBytes);
                 updateActiveIdsFromLoadedData(screenId, realData);
                 preloadMediaForPrefetchedData(realData);
+                if (trackLiveAdaptive && screenId == ScreenId.POST_DETAIL
+                        && !simulationMode && currentPolicy == Policy.P5_ADAPTIVE_NETWORK) {
+                    liveAdaptiveLambda.onDwelledPrefetchCompleted(contextualKey, sizeBytes);
+                }
                 this.lastPrefetchActionStatus = "⚡ Đã tải API thật + Ảnh: " + contextualKey + " [FRESH]";
             } else {
                 this.lastPrefetchActionStatus = "⚠ Tải trước thất bại: " + contextualKey;
@@ -1107,6 +1157,7 @@ public class PrefetchEngine {
         closeCacheGeneration();
         realInFlightMap.clear();
         preloadedImageUrls.clear();
+        liveAdaptiveLambda.reset();
         radioNetworkMonitor.resetSessionBudget();
         mockNetworkEngine.cancelAll();
     }

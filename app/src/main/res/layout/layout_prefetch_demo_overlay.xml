@@ -145,7 +145,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:ellipsize="end"
-                android:maxLines="1"
+                android:maxLines="2"
                 android:text="POST_DETAIL (60%)"
                 android:textColor="#F3F4F6"
                 android:textSize="11.5sp"
@@ -188,10 +188,10 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
-                android:maxLines="1"
+                android:maxLines="2"
                 android:text="⚡ Prefetch: Chờ tín hiệu dừng mắt..."
                 android:textColor="#38BDF8"
-                android:textSize="11.5sp"
+                android:textSize="11sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -207,8 +207,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
-                android:maxLines="1"
-                android:text="👁 Dwell: Post #1 | 🖼 Ảnh Glide: 0 | 🗄 Cache: 0 mục | 📶 4G Budget: 0/2048 KB"
+                android:maxLines="2"
+                android:text="👁 Dwell: Post #1 | 🖼 Ảnh Glide: 0 | 🗄 Cache: 0 mục | 📶 4G Budget: 0/1024 KB"
                 android:textColor="#A7F3D0"
                 android:textSize="11sp" />
         </LinearLayout>
@@ -220,10 +220,10 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="3dp"
             android:ellipsize="end"
-            android:maxLines="1"
+            android:maxLines="3"
             android:text="Hit: 0.0% (0/0)  ·  Trễ TB: 0 ms  ·  Thừa: 0 KB"
             android:textColor="#D1D5DB"
-            android:textSize="11.5sp" />
+            android:textSize="11sp" />
     </LinearLayout>
 
 </LinearLayout>

@@ -5,10 +5,14 @@ import android.app.Application;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.FrameLayout;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import com.socialapp.MyApplication;
 import com.socialapp.core.di.AppContainer;
@@ -118,6 +122,7 @@ public class GlobalDemoOverlayManager {
         View existing = content.findViewWithTag(TAG_PREFETCH_OVERLAY);
         if (existing instanceof PrefetchDemoOverlayView) {
             currentActiveOverlay = (PrefetchDemoOverlayView) existing;
+            applySystemBarInsets(existing);
             currentActiveOverlay.refreshUI();
             return;
         }
@@ -130,12 +135,55 @@ public class GlobalDemoOverlayManager {
                 FrameLayout.LayoutParams.WRAP_CONTENT
         );
         params.gravity = Gravity.BOTTOM;
-        // Chừa một chút margin đáy nếu cần
         params.bottomMargin = 0;
 
         content.addView(overlayView, params);
+        applySystemBarInsets(overlayView);
         currentActiveOverlay = overlayView;
         overlayView.refreshUI();
+    }
+
+    /**
+     * Đẩy overlay lên phía trên thanh điều hướng hệ thống (đặc biệt trên Android 15+ Edge-to-Edge),
+     * đồng thời giữ tương thích với các phiên bản Android cũ hơn (API 24–34).
+     */
+    private static void applySystemBarInsets(@NonNull View overlayView) {
+        ViewCompat.setOnApplyWindowInsetsListener(overlayView, (view, windowInsets) -> {
+            Insets systemInsets = windowInsets.getInsets(
+                    WindowInsetsCompat.Type.navigationBars()
+                            | WindowInsetsCompat.Type.ime()
+                            | WindowInsetsCompat.Type.displayCutout()
+            );
+            ViewGroup.LayoutParams lp = view.getLayoutParams();
+            if (lp instanceof FrameLayout.LayoutParams) {
+                FrameLayout.LayoutParams flp = (FrameLayout.LayoutParams) lp;
+                if (flp.bottomMargin != systemInsets.bottom
+                        || flp.leftMargin != systemInsets.left
+                        || flp.rightMargin != systemInsets.right) {
+                    flp.bottomMargin = systemInsets.bottom;
+                    flp.leftMargin = systemInsets.left;
+                    flp.rightMargin = systemInsets.right;
+                    view.setLayoutParams(flp);
+                }
+            }
+            return windowInsets;
+        });
+
+        if (overlayView.isAttachedToWindow()) {
+            ViewCompat.requestApplyInsets(overlayView);
+        } else {
+            overlayView.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                @Override
+                public void onViewAttachedToWindow(@NonNull View v) {
+                    v.removeOnAttachStateChangeListener(this);
+                    ViewCompat.requestApplyInsets(v);
+                }
+
+                @Override
+                public void onViewDetachedFromWindow(@NonNull View v) {
+                }
+            });
+        }
     }
 
     public static void setEnabled(boolean enabled) {

@@ -173,6 +173,7 @@ public class Repository {
                     }
 
                     prefetchEngine.updateActiveIdsFromLoadedData(screen, rawData);
+                    prefetchEngine.onRealForegroundLoad(screen, params, HitType.FULL_HIT);
                     DataLoadEvent event = complete(load, DataLoadEvent.Outcome.SUCCESS);
                     if (event == null) return;
                     logAndNotify(metricsLogger, observer, metrics, event, HitType.FULL_HIT, null);
@@ -194,6 +195,7 @@ public class Repository {
                     }
                     cache.markUsedContextual(screen, params);
                     prefetchEngine.updateActiveIdsFromLoadedData(screen, loadedData);
+                    prefetchEngine.onRealForegroundLoad(screen, params, HitType.LATE_HIT);
                     DataLoadEvent event = complete(load, DataLoadEvent.Outcome.SUCCESS);
                     if (event == null) return;
                     logAndNotify(metricsLogger, observer, metrics, event, HitType.LATE_HIT, null);
@@ -359,6 +361,7 @@ public class Repository {
                     cache.markUsedContextual(screen, params);
                     prefetchEngine.updateActiveIdsFromLoadedData(screen, data);
                 }
+                prefetchEngine.onRealForegroundLoad(screen, params, HitType.MISS);
                 DataLoadEvent event = complete(load, DataLoadEvent.Outcome.SUCCESS);
                 if (event == null) return;
                 logAndNotify(metricsLogger, observer, metrics, event, HitType.MISS, null);

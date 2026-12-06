@@ -117,7 +117,11 @@ public class UnifiedBlockAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
     }
 
     public void submitBlocks(@Nullable List<ContentBlock> blocks) {
-        differ.submitList(blocks);
+        submitBlocks(blocks, null);
+    }
+
+    public void submitBlocks(@Nullable List<ContentBlock> blocks, @Nullable Runnable commitCallback) {
+        differ.submitList(blocks, commitCallback);
     }
 
     @NonNull
