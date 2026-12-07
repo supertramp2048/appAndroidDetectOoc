@@ -57,7 +57,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:hint="Mật khẩu (Tối thiểu 8 ký tự)">
+            android:hint="Mật khẩu (>= 8 ký tự: hoa, thường, số, ký tự đặc biệt)">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/input_register_password"

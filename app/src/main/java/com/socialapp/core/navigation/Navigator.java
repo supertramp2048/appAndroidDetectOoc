@@ -20,6 +20,7 @@ import com.socialapp.feature.post.PostDetailActivity;
 import com.socialapp.feature.profile.ProfileActivity;
 import com.socialapp.feature.profile.UserListActivity;
 import com.socialapp.feature.settings.SettingsActivity;
+import com.socialapp.feature.settings.TwoFactorSettingsActivity;
 
 public class Navigator {
 
@@ -33,6 +34,7 @@ public class Navigator {
     public static final String ROUTE_FORGOT_PASSWORD = "forgot-password";
     public static final String ROUTE_RESET_PASSWORD = "reset-password";
     public static final String ROUTE_SETTINGS = "settings";
+    public static final String ROUTE_TWO_FACTOR = "settings/2fa";
     public static final String ROUTE_ABOUT = "about";
     public static final String ROUTE_ADMIN = "admin";
 
@@ -151,6 +153,15 @@ public class Navigator {
 
         if (ROUTE_SETTINGS.equalsIgnoreCase(route)) {
             Intent intent = new Intent(context, SettingsActivity.class);
+            if (!(context instanceof Activity)) {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            }
+            context.startActivity(intent);
+            return;
+        }
+
+        if (ROUTE_TWO_FACTOR.equalsIgnoreCase(route)) {
+            Intent intent = new Intent(context, TwoFactorSettingsActivity.class);
             if (!(context instanceof Activity)) {
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             }

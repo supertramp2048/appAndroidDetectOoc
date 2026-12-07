@@ -15,7 +15,7 @@
         android:layout_height="?attr/actionBarSize"
         android:background="@color/app_surface"
         app:navigationIcon="@drawable/ic_close_24"
-        app:title="CÃ i Ä‘áº·t tÃ i khoáº£n"
+        app:title="Cài đặt tài khoản"
         app:titleTextAppearance="@style/TextAppearance.MaterialComponents.Headline6" />
 
     <View
@@ -71,7 +71,7 @@
                             android:textColor="@color/app_text_primary"
                             android:textSize="15sp"
                             android:textStyle="bold"
-                            tools:text="Nguyá»…n VÄƒn An" />
+                            tools:text="Nguyễn Văn An" />
 
                         <TextView
                             android:id="@+id/settings_user_role_chip"
@@ -82,7 +82,7 @@
                             android:letterSpacing="0.05"
                             android:paddingHorizontal="6dp"
                             android:paddingVertical="1dp"
-                            android:text="TÃC GIáº¢"
+                            android:text="TÁC GIẢ"
                             android:textAllCaps="true"
                             android:textColor="@color/app_primary"
                             android:textSize="9.5sp"
@@ -100,13 +100,13 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- SECTION 1: THÃ”NG TIN TÃC GIáº¢ -->
+            <!-- SECTION 1: THÔNG TIN TÁC GIẢ -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
                 android:letterSpacing="0.06"
-                android:text="THÃ”NG TIN TÃC GIáº¢"
+                android:text="THÔNG TIN TÁC GIẢ"
                 android:textAllCaps="true"
                 android:textColor="@color/app_primary"
                 android:textSize="11.5sp"
@@ -139,7 +139,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="TÃªn hiá»ƒn thá»‹ (Byline)"
+                            android:text="Tên hiển thị (Byline)"
                             android:textColor="@color/app_text_primary"
                             android:textSize="14sp"
                             android:textStyle="bold" />
@@ -148,7 +148,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="1dp"
-                            android:text="Cháº¡m Ä‘á»ƒ Ä‘á»•i tÃªn hiá»ƒn thá»‹ trÃªn bÃ i viáº¿t"
+                            android:text="Chạm để đổi tên hiển thị trên bài viết"
                             android:textColor="#64748B"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -156,7 +156,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="â€º"
+                        android:text="›"
                         android:textColor="#94A3B8"
                         android:textSize="18sp"
                         android:textStyle="bold" />
@@ -188,7 +188,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Äá»•i áº£nh Ä‘áº¡i diá»‡n (Avatar)"
+                            android:text="Đổi ảnh đại diện (Avatar)"
                             android:textColor="@color/app_text_primary"
                             android:textSize="14sp"
                             android:textStyle="bold" />
@@ -197,7 +197,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="1dp"
-                            android:text="Chá»n áº£nh tá»« thÆ° viá»‡n thiáº¿t bá»‹ (tá»‘i Ä‘a 5MB)"
+                            android:text="Chọn ảnh từ thư viện thiết bị (tối đa 5MB)"
                             android:textColor="#64748B"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -205,7 +205,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="â€º"
+                        android:text="›"
                         android:textColor="#94A3B8"
                         android:textSize="18sp"
                         android:textStyle="bold" />
@@ -237,7 +237,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Äá»•i áº£nh bÃ¬a (Cover photo)"
+                            android:text="Đổi ảnh bìa (Cover photo)"
                             android:textColor="@color/app_text_primary"
                             android:textSize="14sp"
                             android:textStyle="bold" />
@@ -246,7 +246,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="1dp"
-                            android:text="Chá»n áº£nh bÃ¬a cÃ¡ nhÃ¢n (tá»‘i Ä‘a 10MB)"
+                            android:text="Chọn ảnh bìa cá nhân (tối đa 10MB)"
                             android:textColor="#64748B"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -254,20 +254,20 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="â€º"
+                        android:text="›"
                         android:textColor="#94A3B8"
                         android:textSize="18sp"
                         android:textStyle="bold" />
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- SECTION 2: Báº¢O Máº¬T -->
+            <!-- SECTION 2: BẢO MẬT & ĐĂNG NHẬP -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
                 android:letterSpacing="0.06"
-                android:text="Báº¢O Máº¬T &amp; ÄÄ‚NG NHáº¬P"
+                android:text="BẢO MẬT &amp; ĐĂNG NHẬP"
                 android:textAllCaps="true"
                 android:textColor="@color/app_primary"
                 android:textSize="11.5sp"
@@ -300,7 +300,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Äá»•i máº­t kháº©u"
+                            android:text="Đổi mật khẩu"
                             android:textColor="@color/app_text_primary"
                             android:textSize="14sp"
                             android:textStyle="bold" />
@@ -309,7 +309,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="1dp"
-                            android:text="Cáº­p nháº­t máº­t kháº©u báº£o vá»‡ tÃ i khoáº£n"
+                            android:text="Cập nhật mật khẩu và đăng xuất các thiết bị khác"
                             android:textColor="#64748B"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -317,20 +317,82 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="â€º"
+                        android:text="›"
+                        android:textColor="#94A3B8"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginHorizontal="12dp"
+                    android:background="@color/app_border" />
+
+                <!-- Two-Factor Authentication -->
+                <LinearLayout
+                    android:id="@+id/item_two_factor_auth"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="14dp"
+                    android:paddingVertical="12dp">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Xác thực 2 yếu tố (2FA)"
+                            android:textColor="@color/app_text_primary"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="1dp"
+                            android:text="Bảo vệ đăng nhập bằng Authenticator &amp; mã khôi phục"
+                            android:textColor="#64748B"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/settings_2fa_status_badge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="8dp"
+                        android:background="@drawable/bg_chip_neutral"
+                        android:paddingHorizontal="8dp"
+                        android:paddingVertical="2dp"
+                        android:text="Chưa bật"
+                        android:textColor="@color/app_text_primary"
+                        android:textSize="10.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="›"
                         android:textColor="#94A3B8"
                         android:textSize="18sp"
                         android:textStyle="bold" />
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- SECTION 3: á»¨NG Dá»¤NG & TÃ’A SOáº N -->
+            <!-- SECTION 3: ỨNG DỤNG & TÒA SOẠN -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
                 android:letterSpacing="0.06"
-                android:text="á»¨NG Dá»¤NG &amp; TÃ’A SOáº N"
+                android:text="ỨNG DỤNG &amp; TÒA SOẠN"
                 android:textAllCaps="true"
                 android:textColor="@color/app_primary"
                 android:textSize="11.5sp"
@@ -363,7 +425,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Vá» á»©ng dá»¥ng TÃ²a soáº¡n"
+                            android:text="Về ứng dụng Tòa soạn"
                             android:textColor="@color/app_text_primary"
                             android:textSize="14sp"
                             android:textStyle="bold" />
@@ -372,7 +434,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="1dp"
-                            android:text="PhiÃªn báº£n, Ä‘iá»u khoáº£n vÃ  báº£n quyá»n"
+                            android:text="Phiên bản, điều khoản và bản quyền"
                             android:textColor="#64748B"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -380,7 +442,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="â€º"
+                        android:text="›"
                         android:textColor="#94A3B8"
                         android:textSize="18sp"
                         android:textStyle="bold" />
@@ -421,7 +483,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Quáº£n trá»‹ tÃ²a soáº¡n (Admin Panel)"
+                                android:text="Quản trị tòa soạn (Admin Panel)"
                                 android:textColor="@color/app_primary"
                                 android:textSize="14sp"
                                 android:textStyle="bold" />
@@ -443,7 +505,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="1dp"
-                            android:text="Quáº£n lÃ½ duyá»‡t bÃ i, kiá»ƒm chá»©ng vÃ  tÃ i khoáº£n"
+                            android:text="Quản lý duyệt bài, kiểm chứng và tài khoản"
                             android:textColor="#64748B"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -451,20 +513,20 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="â€º"
+                        android:text="›"
                         android:textColor="#94A3B8"
                         android:textSize="18sp"
                         android:textStyle="bold" />
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- SECTION 4: THAO TÃC TÃ€I KHOáº¢N -->
+            <!-- SECTION 4: QUẢN LÝ TÀI KHOẢN -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
                 android:letterSpacing="0.06"
-                android:text="QUáº¢N LÃ TÃ€I KHOáº¢N"
+                android:text="QUẢN LÝ TÀI KHOẢN"
                 android:textAllCaps="true"
                 android:textColor="@color/app_primary"
                 android:textSize="11.5sp"
@@ -477,7 +539,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="44dp"
                 android:layout_marginTop="8dp"
-                android:text="ðŸšª  ÄÄƒng xuáº¥t tÃ i khoáº£n"
+                android:text="Đăng xuất tài khoản"
                 android:textAllCaps="true"
                 android:textColor="@color/app_text_primary"
                 android:textSize="12sp"
@@ -495,7 +557,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="44dp"
                 android:layout_marginTop="8dp"
-                android:text="ðŸ—‘ï¸  XÃ³a tÃ i khoáº£n vÄ©nh viá»…n"
+                android:text="Xóa tài khoản vĩnh viễn"
                 android:textAllCaps="true"
                 android:textColor="@color/app_danger"
                 android:textSize="12sp"
@@ -513,7 +575,7 @@
                 android:layout_marginTop="24dp"
                 android:layout_marginBottom="16dp"
                 android:gravity="center"
-                android:text="á»¨ng dá»¥ng BÃ¡o chÃ­ &amp; Kiá»ƒm chá»©ng Tin giáº£ â€¢ PhiÃªn báº£n 1.0.0"
+                android:text="Ứng dụng Báo chí &amp; Kiểm chứng Tin giả • Phiên bản 1.0.0"
                 android:textColor="#94A3B8"
                 android:textSize="10.5sp" />
         </LinearLayout>

@@ -29,8 +29,16 @@ public class AuthViewModel extends ViewModel {
         this.repository = repository;
     }
 
-    public LiveData<ApiResult<UserResource>> login(@NonNull String email, @NonNull String password, boolean remember) {
+    public LiveData<ApiResult<LoginOutcome>> login(@NonNull String email, @NonNull String password, boolean remember) {
         return repository.login(email, password, remember);
+    }
+
+    public LiveData<ApiResult<LoginOutcome>> verifyTwoFactorLogin(
+            @NonNull String email,
+            @NonNull String challengeToken,
+            @NonNull String code
+    ) {
+        return repository.verifyTwoFactorLogin(email, challengeToken, code);
     }
 
     public LiveData<ApiResult<UserResource>> register(@NonNull String name, @NonNull String email,
@@ -103,6 +111,33 @@ public class AuthViewModel extends ViewModel {
     }
 
     @Nullable
+    public static String validateStrongPassword(@NonNull String password) {
+        if (password.length() < 8) {
+            return "Mật khẩu phải chứa ít nhất 8 ký tự.";
+        }
+        boolean hasUpper = false;
+        boolean hasLower = false;
+        boolean hasDigit = false;
+        boolean hasSymbol = false;
+        for (int i = 0; i < password.length(); i++) {
+            char ch = password.charAt(i);
+            if (Character.isUpperCase(ch)) {
+                hasUpper = true;
+            } else if (Character.isLowerCase(ch)) {
+                hasLower = true;
+            } else if (Character.isDigit(ch)) {
+                hasDigit = true;
+            } else {
+                hasSymbol = true;
+            }
+        }
+        if (!hasUpper || !hasLower || !hasDigit || !hasSymbol) {
+            return "Mật khẩu cần tối thiểu 8 ký tự gồm chữ hoa, chữ thường, số và ký tự đặc biệt.";
+        }
+        return null;
+    }
+
+    @Nullable
     public String validateRegister(@NonNull String name, @NonNull String email,
                                    @NonNull String password, @NonNull String passwordConfirmation) {
         if (name.trim().isEmpty()) {
@@ -117,8 +152,9 @@ public class AuthViewModel extends ViewModel {
         if (!isValidEmail(email)) {
             return "Địa chỉ email không hợp lệ.";
         }
-        if (password.trim().length() < 8) {
-            return "Mật khẩu phải chứa ít nhất 8 ký tự.";
+        String pwErr = validateStrongPassword(password);
+        if (pwErr != null) {
+            return pwErr;
         }
         if (!password.equals(passwordConfirmation)) {
             return "Mật khẩu xác nhận không khớp.";

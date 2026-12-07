@@ -87,6 +87,19 @@ public class LoginFragment extends Fragment {
                 binding.btnLoginSubmit.setEnabled(false);
             } else if (result.isSuccess()) {
                 binding.btnLoginSubmit.setEnabled(true);
+                LoginOutcome outcome = result.data;
+                if (outcome != null && outcome.twoFactorRequired && outcome.challengeToken != null) {
+                    if (getActivity() instanceof AuthActivity) {
+                        ((AuthActivity) getActivity()).openFragment(
+                                VerifyTwoFactorFragment.newInstance(
+                                        outcome.email != null ? outcome.email : email,
+                                        outcome.challengeToken,
+                                        outcome.expiresInSeconds
+                                )
+                        );
+                    }
+                    return;
+                }
                 Toast.makeText(requireContext(), "Đăng nhập thành công!", Toast.LENGTH_SHORT).show();
                 if (getActivity() != null) {
                     getActivity().finish();

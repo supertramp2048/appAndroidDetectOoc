@@ -47,6 +47,10 @@ public class UserResource {
     @Nullable
     public String banReason;
 
+    @SerializedName("two_factor_enabled")
+    @Nullable
+    public Boolean twoFactorEnabled;
+
     @Nullable
     public String getAvatarUrl() {
         if (avatarUrl != null && !avatarUrl.trim().isEmpty()) {
@@ -56,7 +60,14 @@ public class UserResource {
     }
 
     public boolean isEmailVerified() {
-        return true;
+        if (emailVerified != null) {
+            return emailVerified;
+        }
+        return emailVerifiedAt != null && !emailVerifiedAt.trim().isEmpty();
+    }
+
+    public boolean isTwoFactorEnabled() {
+        return Boolean.TRUE.equals(twoFactorEnabled);
     }
 
     public boolean isBanned() {

@@ -14,15 +14,18 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.socialapp.MyApplication;
+import com.socialapp.R;
 import com.socialapp.core.navigation.Navigator;
 import com.socialapp.core.network.AppError;
 import com.socialapp.core.network.dto.UserResource;
 import com.socialapp.core.session.SessionManager;
 import com.socialapp.core.ui.ConfirmDialog;
 import com.socialapp.databinding.ActivitySettingsBinding;
+import com.socialapp.feature.auth.AuthViewModel;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -62,6 +65,18 @@ public class SettingsActivity extends AppCompatActivity {
         observeSession();
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (sessionManager != null && sessionManager.isLoggedIn()) {
+            viewModel.getTwoFactorStatus().observe(this, result -> {
+                if (result != null && result.isSuccess() && result.data != null) {
+                    updateTwoFactorBadge(result.data.enabled);
+                }
+            });
+        }
+    }
+
     private void setupUI() {
         binding.settingsToolbar.setNavigationOnClickListener(v -> finish());
 
@@ -79,17 +94,24 @@ public class SettingsActivity extends AppCompatActivity {
 
         binding.itemChangePassword.setOnClickListener(v -> showChangePasswordDialog());
 
+        binding.itemTwoFactorAuth.setOnClickListener(v -> Navigator.navigateTo(this, Navigator.ROUTE_TWO_FACTOR));
+
         binding.itemAboutApp.setOnClickListener(v -> Navigator.navigateTo(this, Navigator.ROUTE_ABOUT));
 
         binding.btnSettingsLogout.setOnClickListener(v -> {
             ConfirmDialog dialog = new ConfirmDialog(
                     this,
-                    "ÄÄƒng xuáº¥t",
-                    "Báº¡n cÃ³ cháº¯c cháº¯n muá»‘n Ä‘Äƒng xuáº¥t khá»i tÃ i khoáº£n?",
+                    "Đăng xuất",
+                    "Bạn có chắc chắn muốn đăng xuất khỏi tài khoản?",
                     () -> {
-                        sessionManager.logout();
-                        Toast.makeText(this, "ÄÃ£ Ä‘Äƒng xuáº¥t", Toast.LENGTH_SHORT).show();
-                        finish();
+                        binding.btnSettingsLogout.setEnabled(false);
+                        viewModel.logout().observe(this, result -> {
+                            if (result == null || result.isLoading()) {
+                                return;
+                            }
+                            Toast.makeText(this, "Đã đăng xuất", Toast.LENGTH_SHORT).show();
+                            finish();
+                        });
                     }
             );
             dialog.show();
@@ -102,7 +124,7 @@ public class SettingsActivity extends AppCompatActivity {
         sessionManager.getSessionLiveData().observe(this, state -> {
             if (state != null && state.isLoggedIn && state.user != null) {
                 UserResource user = state.user;
-                binding.settingsUserNameText.setText(user.name != null ? user.name : "ThÃ nh viÃªn");
+                binding.settingsUserNameText.setText(user.name != null ? user.name : "Thành viên");
 
                 if (binding.settingsUserAvatar != null && user.getAvatarUrl() != null) {
                     binding.settingsUserAvatar.loadAvatar(user.getAvatarUrl());
@@ -113,6 +135,8 @@ public class SettingsActivity extends AppCompatActivity {
                 if (binding.settingsUserRoleChip != null && user.role != null) {
                     binding.settingsUserRoleChip.setText(user.role.toUpperCase());
                 }
+
+                updateTwoFactorBadge(user.isTwoFactorEnabled());
 
                 if (user.role != null && ("admin".equalsIgnoreCase(user.role)
                         || "moderator".equalsIgnoreCase(user.role)
@@ -130,40 +154,53 @@ public class SettingsActivity extends AppCompatActivity {
         });
     }
 
+    private void updateTwoFactorBadge(boolean enabled) {
+        if (binding == null) return;
+        if (enabled) {
+            binding.settings2faStatusBadge.setText("Đang bật");
+            binding.settings2faStatusBadge.setBackgroundResource(R.drawable.bg_chip_success);
+            binding.settings2faStatusBadge.setTextColor(ContextCompat.getColor(this, R.color.app_success));
+        } else {
+            binding.settings2faStatusBadge.setText("Chưa bật");
+            binding.settings2faStatusBadge.setBackgroundResource(R.drawable.bg_chip_neutral);
+            binding.settings2faStatusBadge.setTextColor(ContextCompat.getColor(this, R.color.app_text_primary));
+        }
+    }
+
     private void showEditNameDialog() {
         UserResource user = sessionManager.getCurrentUser();
         String currentName = user != null && user.name != null ? user.name : "";
 
         EditText input = new EditText(this);
-        input.setHint("TÃªn hiá»ƒn thá»‹ (tá»‘i Ä‘a 50 kÃ½ tá»±)");
+        input.setHint("Tên hiển thị (tối đa 50 ký tự)");
         input.setText(currentName);
         input.setSelection(currentName.length());
 
         new AlertDialog.Builder(this)
-                .setTitle("Äá»•i tÃªn hiá»ƒn thá»‹")
+                .setTitle("Đổi tên hiển thị")
                 .setView(input)
-                .setPositiveButton("LÆ°u", (dialog, which) -> {
+                .setPositiveButton("Lưu", (dialog, which) -> {
                     String newName = input.getText().toString().trim();
                     if (newName.isEmpty()) {
-                        Toast.makeText(this, "TÃªn khÃ´ng Ä‘Æ°á»£c Ä‘á»ƒ trá»‘ng", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, "Tên không được để trống", Toast.LENGTH_SHORT).show();
                         return;
                     }
                     if (newName.length() > 50) {
-                        Toast.makeText(this, "TÃªn khÃ´ng Ä‘Æ°á»£c vÆ°á»£t quÃ¡ 50 kÃ½ tá»±", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, "Tên không được vượt quá 50 ký tự", Toast.LENGTH_SHORT).show();
                         return;
                     }
 
-                    Toast.makeText(this, "Äang cáº­p nháº­t tÃªn...", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, "Đang cập nhật tên...", Toast.LENGTH_SHORT).show();
 
                     viewModel.updateName(newName).observe(this, result -> {
                         if (result != null && result.isSuccess()) {
-                            Toast.makeText(this, "Äá»•i tÃªn thÃ nh cÃ´ng", Toast.LENGTH_SHORT).show();
+                            Toast.makeText(this, "Đổi tên thành công", Toast.LENGTH_SHORT).show();
                         } else if (result != null && result.isError()) {
-                            Toast.makeText(this, result.error != null ? result.error.getMessage() : "Äá»•i tÃªn tháº¥t báº¡i", Toast.LENGTH_SHORT).show();
+                            Toast.makeText(this, result.error != null ? result.error.getMessage() : "Đổi tên thất bại", Toast.LENGTH_SHORT).show();
                         }
                     });
                 })
-                .setNegativeButton("Há»§y", null)
+                .setNegativeButton("Hủy", null)
                 .show();
     }
 
@@ -173,15 +210,15 @@ public class SettingsActivity extends AppCompatActivity {
         layout.setPadding(40, 20, 40, 10);
 
         EditText inputCurrent = new EditText(this);
-        inputCurrent.setHint("Máº­t kháº©u hiá»‡n táº¡i");
+        inputCurrent.setHint("Mật khẩu hiện tại");
         inputCurrent.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
 
         EditText inputNew = new EditText(this);
-        inputNew.setHint("Máº­t kháº©u má»›i (tá»‘i thiá»ƒu 8 kÃ½ tá»±)");
+        inputNew.setHint("Mật khẩu mới (>= 8 ký tự: hoa, thường, số, đặc biệt)");
         inputNew.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
 
         EditText inputConfirm = new EditText(this);
-        inputConfirm.setHint("XÃ¡c nháº­n máº­t kháº©u má»›i");
+        inputConfirm.setHint("Xác nhận mật khẩu mới");
         inputConfirm.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
 
         layout.addView(inputCurrent);
@@ -189,43 +226,44 @@ public class SettingsActivity extends AppCompatActivity {
         layout.addView(inputConfirm);
 
         new AlertDialog.Builder(this)
-                .setTitle("Äá»•i máº­t kháº©u")
+                .setTitle("Đổi mật khẩu")
                 .setView(layout)
-                .setPositiveButton("LÆ°u", (dialog, which) -> {
+                .setPositiveButton("Lưu", (dialog, which) -> {
                     String currentPw = inputCurrent.getText().toString().trim();
                     String newPw = inputNew.getText().toString().trim();
                     String confirmPw = inputConfirm.getText().toString().trim();
 
                     if (currentPw.isEmpty()) {
-                        Toast.makeText(this, "Vui lÃ²ng nháº­p máº­t kháº©u hiá»‡n táº¡i", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, "Vui lòng nhập mật khẩu hiện tại", Toast.LENGTH_SHORT).show();
                         return;
                     }
-                    if (newPw.length() < 8) {
-                        Toast.makeText(this, "Máº­t kháº©u má»›i pháº£i tá»« 8 kÃ½ tá»± trá»Ÿ lÃªn", Toast.LENGTH_SHORT).show();
+                    String pwErr = AuthViewModel.validateStrongPassword(newPw);
+                    if (pwErr != null) {
+                        Toast.makeText(this, pwErr, Toast.LENGTH_LONG).show();
                         return;
                     }
                     if (!newPw.equals(confirmPw)) {
-                        Toast.makeText(this, "XÃ¡c nháº­n máº­t kháº©u má»›i khÃ´ng khá»›p", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, "Xác nhận mật khẩu mới không khớp", Toast.LENGTH_SHORT).show();
                         return;
                     }
 
-                    Toast.makeText(this, "Äang Ä‘á»•i máº­t kháº©u...", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, "Đang đổi mật khẩu...", Toast.LENGTH_SHORT).show();
 
                     viewModel.updatePassword(currentPw, newPw, confirmPw).observe(this, result -> {
                         if (result != null && result.isSuccess()) {
-                            Toast.makeText(this, result.data != null ? result.data : "Äá»•i máº­t kháº©u thÃ nh cÃ´ng", Toast.LENGTH_SHORT).show();
+                            Toast.makeText(this, result.data != null ? result.data : "Đổi mật khẩu thành công", Toast.LENGTH_SHORT).show();
                         } else if (result != null && result.isError()) {
                             AppError err = result.error;
                             String currentPwErr = err != null ? err.getFirstFieldError("current_password") : null;
                             if (currentPwErr != null) {
-                                Toast.makeText(this, "Máº­t kháº©u hiá»‡n táº¡i khÃ´ng Ä‘Ãºng: " + currentPwErr, Toast.LENGTH_LONG).show();
+                                Toast.makeText(this, "Mật khẩu hiện tại không đúng: " + currentPwErr, Toast.LENGTH_LONG).show();
                             } else {
-                                Toast.makeText(this, err != null ? err.getMessage() : "Äá»•i máº­t kháº©u tháº¥t báº¡i", Toast.LENGTH_SHORT).show();
+                                Toast.makeText(this, err != null ? err.getMessage() : "Đổi mật khẩu thất bại", Toast.LENGTH_SHORT).show();
                             }
                         }
                     });
                 })
-                .setNegativeButton("Há»§y", null)
+                .setNegativeButton("Hủy", null)
                 .show();
     }
 
@@ -235,44 +273,44 @@ public class SettingsActivity extends AppCompatActivity {
         layout.setPadding(40, 20, 40, 10);
 
         EditText inputPassword = new EditText(this);
-        inputPassword.setHint("Nháº­p máº­t kháº©u tÃ i khoáº£n");
+        inputPassword.setHint("Nhập mật khẩu tài khoản");
         inputPassword.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
 
         EditText inputConfirmText = new EditText(this);
-        inputConfirmText.setHint("GÃµ láº¡i chá»¯ XOA Ä‘á»ƒ xÃ¡c nháº­n");
+        inputConfirmText.setHint("Gõ lại chữ XOA để xác nhận");
 
         layout.addView(inputPassword);
         layout.addView(inputConfirmText);
 
         new AlertDialog.Builder(this)
-                .setTitle("XÃ³a tÃ i khoáº£n vÄ©nh viá»…n")
-                .setMessage("HÃ nh Ä‘á»™ng nÃ y sáº½ xÃ³a vÄ©nh viá»…n tÃ i khoáº£n vÃ  toÃ n bá»™ dá»¯ liá»‡u cá»§a báº¡n.")
+                .setTitle("Xóa tài khoản vĩnh viễn")
+                .setMessage("Hành động này sẽ xóa vĩnh viễn tài khoản và toàn bộ dữ liệu của bạn.")
                 .setView(layout)
-                .setPositiveButton("XÃ³a vÄ©nh viá»…n", (dialog, which) -> {
+                .setPositiveButton("Xóa vĩnh viễn", (dialog, which) -> {
                     String password = inputPassword.getText().toString().trim();
                     String confirmText = inputConfirmText.getText().toString().trim();
 
                     if (password.isEmpty()) {
-                        Toast.makeText(this, "Vui lÃ²ng nháº­p máº­t kháº©u", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, "Vui lòng nhập mật khẩu", Toast.LENGTH_SHORT).show();
                         return;
                     }
                     if (!"XOA".equalsIgnoreCase(confirmText)) {
-                        Toast.makeText(this, "Báº¡n cáº§n gÃµ Ä‘Ãºng chá»¯ XOA Ä‘á»ƒ xÃ¡c nháº­n xÃ³a", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, "Bạn cần gõ đúng chữ XOA để xác nhận xóa", Toast.LENGTH_SHORT).show();
                         return;
                     }
 
-                    Toast.makeText(this, "Äang thá»±c thi xÃ³a tÃ i khoáº£n...", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, "Đang thực thi xóa tài khoản...", Toast.LENGTH_SHORT).show();
 
                     viewModel.deleteAccount(password).observe(this, result -> {
                         if (result != null && result.isSuccess()) {
-                            Toast.makeText(this, "TÃ i khoáº£n cá»§a báº¡n Ä‘Ã£ Ä‘Æ°á»£c xÃ³a thÃ nh cÃ´ng", Toast.LENGTH_LONG).show();
+                            Toast.makeText(this, "Tài khoản của bạn đã được xóa thành công", Toast.LENGTH_LONG).show();
                             finish();
                         } else if (result != null && result.isError()) {
-                            Toast.makeText(this, result.error != null ? result.error.getMessage() : "XÃ³a tÃ i khoáº£n tháº¥t báº¡i", Toast.LENGTH_SHORT).show();
+                            Toast.makeText(this, result.error != null ? result.error.getMessage() : "Xóa tài khoản thất bại", Toast.LENGTH_SHORT).show();
                         }
                     });
                 })
-                .setNegativeButton("Há»§y", null)
+                .setNegativeButton("Hủy", null)
                 .show();
     }
 
@@ -290,27 +328,27 @@ public class SettingsActivity extends AppCompatActivity {
             outputStream.close();
             inputStream.close();
 
-            Toast.makeText(this, isAvatarPick ? "Äang táº£i avatar má»›i..." : "Äang táº£i áº£nh bÃ¬a má»›i...", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, isAvatarPick ? "Đang tải avatar mới..." : "Đang tải ảnh bìa mới...", Toast.LENGTH_SHORT).show();
 
             if (isAvatarPick) {
                 viewModel.updateAvatar(cacheFile).observe(this, result -> {
                     if (result != null && result.isSuccess()) {
-                        Toast.makeText(this, "Cáº­p nháº­t Avatar thÃ nh cÃ´ng!", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, "Cập nhật Avatar thành công!", Toast.LENGTH_SHORT).show();
                     } else if (result != null && result.isError()) {
-                        Toast.makeText(this, result.error != null ? result.error.getMessage() : "Táº£i avatar tháº¥t báº¡i", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, result.error != null ? result.error.getMessage() : "Tải avatar thất bại", Toast.LENGTH_SHORT).show();
                     }
                 });
             } else {
                 viewModel.updateCoverPhoto(cacheFile).observe(this, result -> {
                     if (result != null && result.isSuccess()) {
-                        Toast.makeText(this, "Cáº­p nháº­t áº¢nh bÃ¬a thÃ nh cÃ´ng!", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, "Cập nhật Ảnh bìa thành công!", Toast.LENGTH_SHORT).show();
                     } else if (result != null && result.isError()) {
-                        Toast.makeText(this, result.error != null ? result.error.getMessage() : "Táº£i áº£nh bÃ¬a tháº¥t báº¡i", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, result.error != null ? result.error.getMessage() : "Tải ảnh bìa thất bại", Toast.LENGTH_SHORT).show();
                     }
                 });
             }
         } catch (Exception e) {
-            Toast.makeText(this, "Lá»—i Ä‘á»c file áº£nh: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Lỗi đọc file ảnh: " + e.getMessage(), Toast.LENGTH_SHORT).show();
         }
     }
 }

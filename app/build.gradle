@@ -34,6 +34,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            if (project.hasProperty('API_BASE_URL')) {
+                buildConfigField "String", "BASE_URL", toBuildConfigString(project.property('API_BASE_URL').toString())
+            }
+        }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
@@ -80,4 +85,7 @@ dependencies {
     // Navigation
     implementation libs.navigation.fragment
     implementation libs.navigation.ui
+
+    // QR Code Generation (TOTP Setup)
+    implementation libs.zxing.core
 }

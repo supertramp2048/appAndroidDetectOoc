@@ -90,8 +90,9 @@ public class ResetPasswordFragment extends Fragment {
             binding.layoutResetEmail.setError("Vui lòng nhập địa chỉ email hợp lệ.");
             return;
         }
-        if (password.length() < 8) {
-            binding.layoutResetPassword.setError("Mật khẩu phải chứa ít nhất 8 ký tự.");
+        String pwErr = AuthViewModel.validateStrongPassword(password);
+        if (pwErr != null) {
+            binding.layoutResetPassword.setError(pwErr);
             return;
         }
         if (!password.equals(confirmPassword)) {

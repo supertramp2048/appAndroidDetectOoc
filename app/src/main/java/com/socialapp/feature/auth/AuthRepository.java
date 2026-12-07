@@ -7,11 +7,13 @@ import androidx.lifecycle.MutableLiveData;
 
 import com.socialapp.core.network.ApiErrorParser;
 import com.socialapp.core.network.ApiResult;
+import com.socialapp.core.network.AppError;
 import com.socialapp.core.network.SocialAppApiService;
 import com.socialapp.core.network.dto.AuthResponse;
 import com.socialapp.core.network.dto.LoginRequest;
 import com.socialapp.core.network.dto.RegisterRequest;
 import com.socialapp.core.network.dto.UserResource;
+import com.socialapp.core.network.dto.VerifyTwoFactorRequest;
 import com.socialapp.core.session.SessionManager;
 
 import java.util.HashMap;
@@ -32,41 +34,27 @@ public class AuthRepository {
         this.sessionManager = sessionManager;
     }
 
-    public LiveData<ApiResult<UserResource>> login(@NonNull String email, @NonNull String password, @Nullable Boolean remember) {
-        MutableLiveData<ApiResult<UserResource>> resultLiveData = new MutableLiveData<>(ApiResult.loading());
+    public LiveData<ApiResult<LoginOutcome>> login(@NonNull String email, @NonNull String password, @Nullable Boolean remember) {
+        MutableLiveData<ApiResult<LoginOutcome>> resultLiveData = new MutableLiveData<>(ApiResult.loading());
 
         apiService.login(new LoginRequest(email, password, remember)).enqueue(new Callback<AuthResponse>() {
             @Override
             public void onResponse(@NonNull Call<AuthResponse> call, @NonNull Response<AuthResponse> response) {
                 if (response.isSuccessful() && response.body() != null) {
                     AuthResponse authResponse = response.body();
-                    String token = authResponse.token;
-                    UserResource user = authResponse.user != null ? authResponse.user : new UserResource();
-                    user.email = email; // Populate email from request if missing in AuthResponse
+                    if (authResponse.twoFactorRequired
+                            && authResponse.challengeToken != null
+                            && !authResponse.challengeToken.trim().isEmpty()) {
+                        int expiresIn = authResponse.expiresIn != null && authResponse.expiresIn > 0
+                                ? authResponse.expiresIn
+                                : 300;
+                        resultLiveData.setValue(ApiResult.success(
+                                LoginOutcome.challengeRequired(email, authResponse.challengeToken, expiresIn, authResponse.message)
+                        ));
+                        return;
+                    }
 
-                    sessionManager.saveSession(token, user);
-
-                    // Fetch full user details from /api/user in background
-                    apiService.getCurrentUser().enqueue(new Callback<UserResource>() {
-                        @Override
-                        public void onResponse(@NonNull Call<UserResource> callUser, @NonNull Response<UserResource> responseUser) {
-                            if (responseUser.isSuccessful() && responseUser.body() != null) {
-                                UserResource fullUser = responseUser.body();
-                                if (fullUser.email == null || fullUser.email.isEmpty()) {
-                                    fullUser.email = email;
-                                }
-                                sessionManager.updateUser(fullUser);
-                                resultLiveData.setValue(ApiResult.success(fullUser));
-                            } else {
-                                resultLiveData.setValue(ApiResult.success(user));
-                            }
-                        }
-
-                        @Override
-                        public void onFailure(@NonNull Call<UserResource> callUser, @NonNull Throwable t) {
-                            resultLiveData.setValue(ApiResult.success(user));
-                        }
-                    });
+                    completeAuthenticatedLogin(authResponse, email, resultLiveData);
                 } else {
                     resultLiveData.setValue(ApiResult.error(ApiErrorParser.parse(response)));
                 }
@@ -81,6 +69,82 @@ public class AuthRepository {
         return resultLiveData;
     }
 
+    public LiveData<ApiResult<LoginOutcome>> verifyTwoFactorLogin(
+            @NonNull String email,
+            @NonNull String challengeToken,
+            @NonNull String code
+    ) {
+        MutableLiveData<ApiResult<LoginOutcome>> resultLiveData = new MutableLiveData<>(ApiResult.loading());
+
+        apiService.verifyTwoFactorLogin(new VerifyTwoFactorRequest(challengeToken, code))
+                .enqueue(new Callback<AuthResponse>() {
+                    @Override
+                    public void onResponse(@NonNull Call<AuthResponse> call, @NonNull Response<AuthResponse> response) {
+                        if (response.isSuccessful() && response.body() != null) {
+                            completeAuthenticatedLogin(response.body(), email, resultLiveData);
+                        } else {
+                            resultLiveData.setValue(ApiResult.error(ApiErrorParser.parse(response)));
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(@NonNull Call<AuthResponse> call, @NonNull Throwable t) {
+                        resultLiveData.setValue(ApiResult.error(ApiErrorParser.parseThrowable(t)));
+                    }
+                });
+
+        return resultLiveData;
+    }
+
+    private void completeAuthenticatedLogin(
+            @Nullable AuthResponse authResponse,
+            @NonNull String email,
+            @NonNull MutableLiveData<ApiResult<LoginOutcome>> resultLiveData
+    ) {
+        if (authResponse == null || authResponse.token == null || authResponse.token.trim().isEmpty()) {
+            resultLiveData.setValue(ApiResult.error(AppError.unknown(200, "Phản hồi đăng nhập không hợp lệ.")));
+            return;
+        }
+
+        UserResource user = authResponse.user != null ? authResponse.user : new UserResource();
+        if (user.email == null || user.email.trim().isEmpty()) {
+            user.email = email;
+        }
+
+        boolean usedRecoveryCode = Boolean.TRUE.equals(authResponse.usedRecoveryCode);
+        Integer recoveryRemaining = authResponse.recoveryCodesRemaining;
+
+        sessionManager.saveSession(authResponse.token, user);
+
+        // Fetch full user details from /api/user in background
+        apiService.getCurrentUser().enqueue(new Callback<UserResource>() {
+            @Override
+            public void onResponse(@NonNull Call<UserResource> callUser, @NonNull Response<UserResource> responseUser) {
+                if (responseUser.isSuccessful() && responseUser.body() != null) {
+                    UserResource fullUser = responseUser.body();
+                    if (fullUser.email == null || fullUser.email.trim().isEmpty()) {
+                        fullUser.email = email;
+                    }
+                    sessionManager.updateUser(fullUser);
+                    resultLiveData.setValue(ApiResult.success(
+                            LoginOutcome.authenticated(fullUser, usedRecoveryCode, recoveryRemaining)
+                    ));
+                } else {
+                    resultLiveData.setValue(ApiResult.success(
+                            LoginOutcome.authenticated(user, usedRecoveryCode, recoveryRemaining)
+                    ));
+                }
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<UserResource> callUser, @NonNull Throwable t) {
+                resultLiveData.setValue(ApiResult.success(
+                        LoginOutcome.authenticated(user, usedRecoveryCode, recoveryRemaining)
+                ));
+            }
+        });
+    }
+
     public LiveData<ApiResult<UserResource>> register(@NonNull String name, @NonNull String email,
                                                       @NonNull String password, @NonNull String passwordConfirmation) {
         MutableLiveData<ApiResult<UserResource>> resultLiveData = new MutableLiveData<>(ApiResult.loading());
@@ -91,11 +155,16 @@ public class AuthRepository {
                     public void onResponse(@NonNull Call<AuthResponse> call, @NonNull Response<AuthResponse> response) {
                         if (response.isSuccessful() && response.body() != null) {
                             AuthResponse authResponse = response.body();
-                            String token = authResponse.token;
+                            if (authResponse.token == null || authResponse.token.trim().isEmpty()) {
+                                resultLiveData.setValue(ApiResult.error(AppError.unknown(200, "Phản hồi đăng ký không hợp lệ.")));
+                                return;
+                            }
                             UserResource user = authResponse.user != null ? authResponse.user : new UserResource();
-                            if (user.email == null) user.email = email;
+                            if (user.email == null || user.email.trim().isEmpty()) {
+                                user.email = email;
+                            }
 
-                            sessionManager.saveSession(token, user);
+                            sessionManager.saveSession(authResponse.token, user);
                             resultLiveData.setValue(ApiResult.success(user));
                         } else {
                             resultLiveData.setValue(ApiResult.error(ApiErrorParser.parse(response)));
@@ -121,7 +190,7 @@ public class AuthRepository {
             @Override
             public void onResponse(@NonNull Call<ResponseBody> call, @NonNull Response<ResponseBody> response) {
                 if (response.isSuccessful()) {
-                    resultLiveData.setValue(ApiResult.success("Đã gửi hướng dẫn đặt lại mật khẩu đến email của bạn."));
+                    resultLiveData.setValue(ApiResult.success("Nếu địa chỉ email tồn tại và hợp lệ, chúng tôi đã gửi hướng dẫn đặt lại mật khẩu."));
                 } else {
                     resultLiveData.setValue(ApiResult.error(ApiErrorParser.parse(response)));
                 }

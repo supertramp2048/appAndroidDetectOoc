@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -17,6 +18,7 @@ import com.socialapp.core.security.KeystoreHelper;
 
 public class SessionManager {
 
+    private static final String TAG = "SessionManager";
     private static final String PREF_NAME = "SocialAppSession";
     private static final String KEY_TOKEN = "encrypted_token";
     private static final String KEY_USER = "encrypted_user";
@@ -56,6 +58,14 @@ public class SessionManager {
         String encryptedUser = prefs.getString(KEY_USER, null);
 
         this.cachedToken = keystoreHelper.decrypt(encryptedToken);
+        if (encryptedToken != null && this.cachedToken == null) {
+            Log.w(TAG, "Failed to decrypt persisted session token; clearing stale entry.");
+            prefs.edit().remove(KEY_TOKEN).remove(KEY_USER).apply();
+            this.cachedUser = null;
+            notifySessionChange();
+            return;
+        }
+
         String userJson = keystoreHelper.decrypt(encryptedUser);
 
         if (userJson != null && !userJson.trim().isEmpty()) {
@@ -78,10 +88,18 @@ public class SessionManager {
         String encryptedToken = keystoreHelper.encrypt(token);
         String encryptedUser = keystoreHelper.encrypt(gson.toJson(user));
 
-        prefs.edit()
-                .putString(KEY_TOKEN, encryptedToken)
-                .putString(KEY_USER, encryptedUser)
-                .apply();
+        if (encryptedToken != null) {
+            SharedPreferences.Editor editor = prefs.edit().putString(KEY_TOKEN, encryptedToken);
+            if (encryptedUser != null) {
+                editor.putString(KEY_USER, encryptedUser);
+            } else {
+                editor.remove(KEY_USER);
+            }
+            editor.apply();
+        } else {
+            Log.w(TAG, "Keystore encryption failed; keeping session in memory only (not written to disk).");
+            prefs.edit().remove(KEY_TOKEN).remove(KEY_USER).apply();
+        }
 
         notifySessionChange();
     }
@@ -89,7 +107,9 @@ public class SessionManager {
     public synchronized void updateUser(@NonNull UserResource user) {
         this.cachedUser = user;
         String encryptedUser = keystoreHelper.encrypt(gson.toJson(user));
-        prefs.edit().putString(KEY_USER, encryptedUser).apply();
+        if (encryptedUser != null) {
+            prefs.edit().putString(KEY_USER, encryptedUser).apply();
+        }
         notifySessionChange();
     }
 

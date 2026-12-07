@@ -18,12 +18,21 @@ import com.socialapp.core.network.dto.RegisterRequest;
 import com.socialapp.core.network.dto.ReportRequest;
 import com.socialapp.core.network.dto.SendMessageRequest;
 import com.socialapp.core.network.dto.SettingResource;
+import com.socialapp.core.network.dto.TwoFactorCodeRequest;
+import com.socialapp.core.network.dto.TwoFactorConfirmResponse;
+import com.socialapp.core.network.dto.TwoFactorDisableRequest;
+import com.socialapp.core.network.dto.TwoFactorDisableResponse;
+import com.socialapp.core.network.dto.TwoFactorPasswordRequest;
+import com.socialapp.core.network.dto.TwoFactorRecoveryCodesResponse;
+import com.socialapp.core.network.dto.TwoFactorSetupResponse;
+import com.socialapp.core.network.dto.TwoFactorStatusResponse;
 import com.socialapp.core.network.dto.TypingRequest;
 import com.socialapp.core.network.dto.UpdateReadMessageRequest;
 import com.socialapp.core.network.dto.UpdateReadResponse;
 import com.socialapp.core.network.dto.UserDetailResponse;
 import com.socialapp.core.network.dto.UserResource;
 import com.socialapp.core.network.dto.UserSearchResponse;
+import com.socialapp.core.network.dto.VerifyTwoFactorRequest;
 import com.socialapp.core.network.dto.VoteResponse;
 
 import java.util.List;
@@ -67,6 +76,25 @@ public interface SocialAppApiService {
 
     @POST("api/email/verification-notification")
     Call<ResponseBody> sendEmailVerification();
+
+    // Two-Factor Authentication (TOTP + Recovery Codes)
+    @POST("api/login/2fa-verify")
+    Call<AuthResponse> verifyTwoFactorLogin(@Body VerifyTwoFactorRequest request);
+
+    @GET("api/2fa/status")
+    Call<TwoFactorStatusResponse> getTwoFactorStatus();
+
+    @POST("api/2fa/setup")
+    Call<TwoFactorSetupResponse> setupTwoFactor(@Body TwoFactorPasswordRequest request);
+
+    @POST("api/2fa/confirm")
+    Call<TwoFactorConfirmResponse> confirmTwoFactor(@Body TwoFactorCodeRequest request);
+
+    @POST("api/2fa/disable")
+    Call<TwoFactorDisableResponse> disableTwoFactor(@Body TwoFactorDisableRequest request);
+
+    @POST("api/2fa/recovery-codes/regenerate")
+    Call<TwoFactorRecoveryCodesResponse> regenerateRecoveryCodes(@Body TwoFactorPasswordRequest request);
 
     // Categories
     @GET("api/categories")

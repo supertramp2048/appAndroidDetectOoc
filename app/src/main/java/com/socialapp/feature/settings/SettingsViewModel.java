@@ -5,6 +5,11 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.ViewModel;
 
 import com.socialapp.core.network.ApiResult;
+import com.socialapp.core.network.dto.TwoFactorConfirmResponse;
+import com.socialapp.core.network.dto.TwoFactorDisableResponse;
+import com.socialapp.core.network.dto.TwoFactorRecoveryCodesResponse;
+import com.socialapp.core.network.dto.TwoFactorSetupResponse;
+import com.socialapp.core.network.dto.TwoFactorStatusResponse;
 import com.socialapp.core.network.dto.UserResource;
 
 import java.io.File;
@@ -37,5 +42,32 @@ public class SettingsViewModel extends ViewModel {
 
     public LiveData<ApiResult<Void>> deleteAccount(@NonNull String password) {
         return repository.deleteAccount(password);
+    }
+
+    public LiveData<ApiResult<Void>> logout() {
+        return repository.logout();
+    }
+
+    public LiveData<ApiResult<TwoFactorStatusResponse>> getTwoFactorStatus() {
+        return repository.getTwoFactorStatus();
+    }
+
+    public LiveData<ApiResult<TwoFactorSetupResponse>> setupTwoFactor(@NonNull String currentPassword) {
+        return repository.setupTwoFactor(currentPassword);
+    }
+
+    public LiveData<ApiResult<TwoFactorConfirmResponse>> confirmTwoFactor(@NonNull String code) {
+        return repository.confirmTwoFactor(code);
+    }
+
+    public LiveData<ApiResult<TwoFactorDisableResponse>> disableTwoFactor(
+            @NonNull String currentPassword,
+            @NonNull String code
+    ) {
+        return repository.disableTwoFactor(currentPassword, code);
+    }
+
+    public LiveData<ApiResult<TwoFactorRecoveryCodesResponse>> regenerateRecoveryCodes(@NonNull String currentPassword) {
+        return repository.regenerateRecoveryCodes(currentPassword);
     }
 }

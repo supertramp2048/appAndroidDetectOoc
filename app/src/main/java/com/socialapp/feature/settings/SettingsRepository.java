@@ -7,6 +7,14 @@ import androidx.lifecycle.MutableLiveData;
 import com.socialapp.core.network.ApiErrorParser;
 import com.socialapp.core.network.ApiResult;
 import com.socialapp.core.network.SocialAppApiService;
+import com.socialapp.core.network.dto.TwoFactorCodeRequest;
+import com.socialapp.core.network.dto.TwoFactorConfirmResponse;
+import com.socialapp.core.network.dto.TwoFactorDisableRequest;
+import com.socialapp.core.network.dto.TwoFactorDisableResponse;
+import com.socialapp.core.network.dto.TwoFactorPasswordRequest;
+import com.socialapp.core.network.dto.TwoFactorRecoveryCodesResponse;
+import com.socialapp.core.network.dto.TwoFactorSetupResponse;
+import com.socialapp.core.network.dto.TwoFactorStatusResponse;
 import com.socialapp.core.network.dto.UserDetailResponse;
 import com.socialapp.core.network.dto.UserResource;
 import com.socialapp.core.session.SessionManager;
@@ -167,5 +175,154 @@ public class SettingsRepository {
         });
 
         return resultLiveData;
+    }
+
+    public LiveData<ApiResult<Void>> logout() {
+        MutableLiveData<ApiResult<Void>> resultLiveData = new MutableLiveData<>(ApiResult.loading());
+
+        apiService.logout().enqueue(new Callback<ResponseBody>() {
+            @Override
+            public void onResponse(@NonNull Call<ResponseBody> call, @NonNull Response<ResponseBody> response) {
+                sessionManager.logout();
+                resultLiveData.setValue(ApiResult.success(null));
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<ResponseBody> call, @NonNull Throwable t) {
+                // Luôn dọn dẹp session local kể cả khi mạng yếu hoặc token đã hết hạn trước đó.
+                sessionManager.logout();
+                resultLiveData.setValue(ApiResult.success(null));
+            }
+        });
+
+        return resultLiveData;
+    }
+
+    public LiveData<ApiResult<TwoFactorStatusResponse>> getTwoFactorStatus() {
+        MutableLiveData<ApiResult<TwoFactorStatusResponse>> resultLiveData = new MutableLiveData<>(ApiResult.loading());
+
+        apiService.getTwoFactorStatus().enqueue(new Callback<TwoFactorStatusResponse>() {
+            @Override
+            public void onResponse(@NonNull Call<TwoFactorStatusResponse> call, @NonNull Response<TwoFactorStatusResponse> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    syncTwoFactorFlag(response.body().enabled);
+                    resultLiveData.setValue(ApiResult.success(response.body()));
+                } else {
+                    resultLiveData.setValue(ApiResult.error(ApiErrorParser.parse(response)));
+                }
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<TwoFactorStatusResponse> call, @NonNull Throwable t) {
+                resultLiveData.setValue(ApiResult.error(ApiErrorParser.parseThrowable(t)));
+            }
+        });
+
+        return resultLiveData;
+    }
+
+    public LiveData<ApiResult<TwoFactorSetupResponse>> setupTwoFactor(@NonNull String currentPassword) {
+        MutableLiveData<ApiResult<TwoFactorSetupResponse>> resultLiveData = new MutableLiveData<>(ApiResult.loading());
+
+        apiService.setupTwoFactor(new TwoFactorPasswordRequest(currentPassword))
+                .enqueue(new Callback<TwoFactorSetupResponse>() {
+                    @Override
+                    public void onResponse(@NonNull Call<TwoFactorSetupResponse> call, @NonNull Response<TwoFactorSetupResponse> response) {
+                        if (response.isSuccessful() && response.body() != null) {
+                            resultLiveData.setValue(ApiResult.success(response.body()));
+                        } else {
+                            resultLiveData.setValue(ApiResult.error(ApiErrorParser.parse(response)));
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(@NonNull Call<TwoFactorSetupResponse> call, @NonNull Throwable t) {
+                        resultLiveData.setValue(ApiResult.error(ApiErrorParser.parseThrowable(t)));
+                    }
+                });
+
+        return resultLiveData;
+    }
+
+    public LiveData<ApiResult<TwoFactorConfirmResponse>> confirmTwoFactor(@NonNull String code) {
+        MutableLiveData<ApiResult<TwoFactorConfirmResponse>> resultLiveData = new MutableLiveData<>(ApiResult.loading());
+
+        apiService.confirmTwoFactor(new TwoFactorCodeRequest(code))
+                .enqueue(new Callback<TwoFactorConfirmResponse>() {
+                    @Override
+                    public void onResponse(@NonNull Call<TwoFactorConfirmResponse> call, @NonNull Response<TwoFactorConfirmResponse> response) {
+                        if (response.isSuccessful() && response.body() != null) {
+                            syncTwoFactorFlag(response.body().enabled);
+                            resultLiveData.setValue(ApiResult.success(response.body()));
+                        } else {
+                            resultLiveData.setValue(ApiResult.error(ApiErrorParser.parse(response)));
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(@NonNull Call<TwoFactorConfirmResponse> call, @NonNull Throwable t) {
+                        resultLiveData.setValue(ApiResult.error(ApiErrorParser.parseThrowable(t)));
+                    }
+                });
+
+        return resultLiveData;
+    }
+
+    public LiveData<ApiResult<TwoFactorDisableResponse>> disableTwoFactor(
+            @NonNull String currentPassword,
+            @NonNull String code
+    ) {
+        MutableLiveData<ApiResult<TwoFactorDisableResponse>> resultLiveData = new MutableLiveData<>(ApiResult.loading());
+
+        apiService.disableTwoFactor(new TwoFactorDisableRequest(currentPassword, code))
+                .enqueue(new Callback<TwoFactorDisableResponse>() {
+                    @Override
+                    public void onResponse(@NonNull Call<TwoFactorDisableResponse> call, @NonNull Response<TwoFactorDisableResponse> response) {
+                        if (response.isSuccessful() && response.body() != null) {
+                            syncTwoFactorFlag(response.body().enabled);
+                            resultLiveData.setValue(ApiResult.success(response.body()));
+                        } else {
+                            resultLiveData.setValue(ApiResult.error(ApiErrorParser.parse(response)));
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(@NonNull Call<TwoFactorDisableResponse> call, @NonNull Throwable t) {
+                        resultLiveData.setValue(ApiResult.error(ApiErrorParser.parseThrowable(t)));
+                    }
+                });
+
+        return resultLiveData;
+    }
+
+    public LiveData<ApiResult<TwoFactorRecoveryCodesResponse>> regenerateRecoveryCodes(@NonNull String currentPassword) {
+        MutableLiveData<ApiResult<TwoFactorRecoveryCodesResponse>> resultLiveData = new MutableLiveData<>(ApiResult.loading());
+
+        apiService.regenerateRecoveryCodes(new TwoFactorPasswordRequest(currentPassword))
+                .enqueue(new Callback<TwoFactorRecoveryCodesResponse>() {
+                    @Override
+                    public void onResponse(@NonNull Call<TwoFactorRecoveryCodesResponse> call, @NonNull Response<TwoFactorRecoveryCodesResponse> response) {
+                        if (response.isSuccessful() && response.body() != null) {
+                            resultLiveData.setValue(ApiResult.success(response.body()));
+                        } else {
+                            resultLiveData.setValue(ApiResult.error(ApiErrorParser.parse(response)));
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(@NonNull Call<TwoFactorRecoveryCodesResponse> call, @NonNull Throwable t) {
+                        resultLiveData.setValue(ApiResult.error(ApiErrorParser.parseThrowable(t)));
+                    }
+                });
+
+        return resultLiveData;
+    }
+
+    private void syncTwoFactorFlag(boolean enabled) {
+        UserResource current = sessionManager.getCurrentUser();
+        if (current != null && !Boolean.valueOf(enabled).equals(current.twoFactorEnabled)) {
+            current.twoFactorEnabled = enabled;
+            sessionManager.updateUser(current);
+        }
     }
 }

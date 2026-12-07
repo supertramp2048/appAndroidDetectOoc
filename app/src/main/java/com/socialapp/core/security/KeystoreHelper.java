@@ -6,9 +6,9 @@ import android.security.keystore.KeyProperties;
 import android.util.Base64;
 import android.util.Log;
 
-import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import java.nio.charset.StandardCharsets;
 import java.security.KeyStore;
 
 import javax.crypto.Cipher;
@@ -50,6 +50,7 @@ public class KeystoreHelper {
         }
     }
 
+    @Nullable
     private SecretKey getSecretKey() throws Exception {
         KeyStore keyStore = KeyStore.getInstance(ANDROID_KEYSTORE);
         keyStore.load(null);
@@ -60,38 +61,59 @@ public class KeystoreHelper {
         return null;
     }
 
+    /**
+     * Mã hóa fail-closed: trả về null nếu KeyStore/Cipher lỗi, tuyệt đối không fallback plaintext.
+     */
     @Nullable
     public String encrypt(@Nullable String plainText) {
-        if (plainText == null || plainText.isEmpty()) return plainText;
+        if (plainText == null || plainText.isEmpty()) {
+            return null;
+        }
         try {
             SecretKey secretKey = getSecretKey();
-            if (secretKey == null) return plainText;
+            if (secretKey == null) {
+                initKeyStore();
+                secretKey = getSecretKey();
+            }
+            if (secretKey == null) {
+                Log.e(TAG, "SecretKey unavailable; refusing to persist unencrypted payload.");
+                return null;
+            }
 
             Cipher cipher = Cipher.getInstance(TRANSFORMATION);
             cipher.init(Cipher.ENCRYPT_MODE, secretKey);
             byte[] iv = cipher.getIV();
-            byte[] encrypted = cipher.doFinal(plainText.getBytes("UTF-8"));
+            byte[] encrypted = cipher.doFinal(plainText.getBytes(StandardCharsets.UTF_8));
 
             byte[] combined = new byte[iv.length + encrypted.length];
             System.arraycopy(iv, 0, combined, 0, iv.length);
             System.arraycopy(encrypted, 0, combined, iv.length, encrypted.length);
 
-            return Base64.encodeToString(combined, Base64.DEFAULT);
+            return Base64.encodeToString(combined, Base64.NO_WRAP);
         } catch (Exception e) {
-            Log.e(TAG, "Encryption error", e);
-            return plainText;
+            Log.e(TAG, "Encryption error; failing closed", e);
+            return null;
         }
     }
 
+    /**
+     * Giải mã fail-closed: trả về null nếu dữ liệu hỏng hoặc không hợp lệ.
+     */
     @Nullable
     public String decrypt(@Nullable String cipherText) {
-        if (cipherText == null || cipherText.isEmpty()) return cipherText;
+        if (cipherText == null || cipherText.isEmpty()) {
+            return null;
+        }
         try {
             SecretKey secretKey = getSecretKey();
-            if (secretKey == null) return cipherText;
+            if (secretKey == null) {
+                return null;
+            }
 
             byte[] combined = Base64.decode(cipherText, Base64.DEFAULT);
-            if (combined.length <= 12) return cipherText; // GCM IV length is 12 bytes
+            if (combined.length <= 12) {
+                return null;
+            }
 
             byte[] iv = new byte[12];
             byte[] encrypted = new byte[combined.length - 12];
@@ -103,10 +125,10 @@ public class KeystoreHelper {
             cipher.init(Cipher.DECRYPT_MODE, secretKey, spec);
 
             byte[] decrypted = cipher.doFinal(encrypted);
-            return new String(decrypted, "UTF-8");
+            return new String(decrypted, StandardCharsets.UTF_8);
         } catch (Exception e) {
-            Log.e(TAG, "Decryption error", e);
-            return cipherText;
+            Log.e(TAG, "Decryption error; clearing corrupted cipher entry", e);
+            return null;
         }
     }
 }
