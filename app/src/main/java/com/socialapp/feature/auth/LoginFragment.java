@@ -13,6 +13,7 @@ import androidx.fragment.app.Fragment;
 import com.socialapp.MyApplication;
 import com.socialapp.core.network.ApiResult;
 import com.socialapp.core.network.AppError;
+import com.socialapp.core.security.InvisibleCaptchaBottomSheet;
 import com.socialapp.databinding.FragmentLoginBinding;
 
 public class LoginFragment extends Fragment {
@@ -113,6 +114,20 @@ public class LoginFragment extends Fragment {
 
     private void handleLoginError(@Nullable AppError error) {
         if (error == null) return;
+
+        if (error.getType() == AppError.ErrorType.CAPTCHA_REQUIRED) {
+            InvisibleCaptchaBottomSheet.showAndRetry(
+                    getChildFragmentManager(),
+                    this::performLogin,
+                    err -> {
+                        if (binding != null) {
+                            binding.loginErrorText.setText("Xác minh CAPTCHA thất bại: " + err);
+                            binding.loginErrorText.setVisibility(View.VISIBLE);
+                        }
+                    }
+            );
+            return;
+        }
 
         if (error.getType() == AppError.ErrorType.VALIDATION_ERROR) {
             String emailError = error.getFirstFieldError("email");

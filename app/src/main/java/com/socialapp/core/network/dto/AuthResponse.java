@@ -13,9 +13,29 @@ public class AuthResponse {
     @Nullable
     public String signingKey;
 
+    @SerializedName("access_token")
+    @Nullable
+    public String accessToken;
+
+    @SerializedName("refresh_token")
+    @Nullable
+    public String refreshToken;
+
+    @SerializedName("token_type")
+    @Nullable
+    public String tokenType;
+
     @SerializedName("user")
     @Nullable
     public UserResource user;
+
+    @Nullable
+    public String getEffectiveAccessToken() {
+        if (accessToken != null && !accessToken.trim().isEmpty()) {
+            return accessToken;
+        }
+        return token;
+    }
 
     @SerializedName("two_factor_required")
     public boolean twoFactorRequired;

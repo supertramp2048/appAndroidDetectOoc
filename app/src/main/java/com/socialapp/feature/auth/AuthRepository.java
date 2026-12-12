@@ -101,7 +101,8 @@ public class AuthRepository {
             @NonNull String email,
             @NonNull MutableLiveData<ApiResult<LoginOutcome>> resultLiveData
     ) {
-        if (authResponse == null || authResponse.token == null || authResponse.token.trim().isEmpty()) {
+        String accessToken = authResponse != null ? authResponse.getEffectiveAccessToken() : null;
+        if (accessToken == null || accessToken.trim().isEmpty()) {
             resultLiveData.setValue(ApiResult.error(AppError.unknown(200, "Phản hồi đăng nhập không hợp lệ.")));
             return;
         }
@@ -114,7 +115,7 @@ public class AuthRepository {
         boolean usedRecoveryCode = Boolean.TRUE.equals(authResponse.usedRecoveryCode);
         Integer recoveryRemaining = authResponse.recoveryCodesRemaining;
 
-        sessionManager.saveSession(authResponse.token, user, authResponse.signingKey);
+        sessionManager.saveSession(accessToken, authResponse.refreshToken, user, authResponse.signingKey);
 
         // Fetch full user details from /api/user in background
         apiService.getCurrentUser().enqueue(new Callback<UserResource>() {
@@ -155,7 +156,8 @@ public class AuthRepository {
                     public void onResponse(@NonNull Call<AuthResponse> call, @NonNull Response<AuthResponse> response) {
                         if (response.isSuccessful() && response.body() != null) {
                             AuthResponse authResponse = response.body();
-                            if (authResponse.token == null || authResponse.token.trim().isEmpty()) {
+                            String accessToken = authResponse.getEffectiveAccessToken();
+                            if (accessToken == null || accessToken.trim().isEmpty()) {
                                 resultLiveData.setValue(ApiResult.error(AppError.unknown(200, "Phản hồi đăng ký không hợp lệ.")));
                                 return;
                             }
@@ -164,7 +166,7 @@ public class AuthRepository {
                                 user.email = email;
                             }
 
-                            sessionManager.saveSession(authResponse.token, user, authResponse.signingKey);
+                            sessionManager.saveSession(accessToken, authResponse.refreshToken, user, authResponse.signingKey);
                             resultLiveData.setValue(ApiResult.success(user));
                         } else {
                             resultLiveData.setValue(ApiResult.error(ApiErrorParser.parse(response)));
@@ -237,11 +239,11 @@ public class AuthRepository {
     public LiveData<ApiResult<String>> sendEmailVerification() {
         MutableLiveData<ApiResult<String>> resultLiveData = new MutableLiveData<>(ApiResult.loading());
 
-        apiService.sendEmailVerification().enqueue(new Callback<ResponseBody>() {
+        apiService.sendEmailOtp().enqueue(new Callback<ResponseBody>() {
             @Override
             public void onResponse(@NonNull Call<ResponseBody> call, @NonNull Response<ResponseBody> response) {
                 if (response.isSuccessful()) {
-                    resultLiveData.setValue(ApiResult.success("Đã gửi lại thư xác thực email. Vui lòng kiểm tra hòm thư."));
+                    resultLiveData.setValue(ApiResult.success("Đã gửi mã OTP (hiệu lực 4 phút) đến email của bạn."));
                 } else {
                     resultLiveData.setValue(ApiResult.error(ApiErrorParser.parse(response)));
                 }
@@ -249,6 +251,52 @@ public class AuthRepository {
 
             @Override
             public void onFailure(@NonNull Call<ResponseBody> call, @NonNull Throwable t) {
+                resultLiveData.setValue(ApiResult.error(ApiErrorParser.parseThrowable(t)));
+            }
+        });
+
+        return resultLiveData;
+    }
+
+    public LiveData<ApiResult<UserResource>> verifyEmailOtp(@NonNull String otp) {
+        MutableLiveData<ApiResult<UserResource>> resultLiveData = new MutableLiveData<>(ApiResult.loading());
+
+        Map<String, String> body = new HashMap<>();
+        body.put("otp", otp.trim());
+
+        apiService.verifyEmailOtp(body).enqueue(new Callback<AuthResponse>() {
+            @Override
+            public void onResponse(@NonNull Call<AuthResponse> call, @NonNull Response<AuthResponse> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    UserResource user = response.body().user;
+                    if (user != null) {
+                        sessionManager.updateUser(user);
+                        resultLiveData.setValue(ApiResult.success(user));
+                    } else {
+                        apiService.getCurrentUser().enqueue(new Callback<UserResource>() {
+                            @Override
+                            public void onResponse(@NonNull Call<UserResource> c, @NonNull Response<UserResource> r) {
+                                if (r.isSuccessful() && r.body() != null) {
+                                    sessionManager.updateUser(r.body());
+                                    resultLiveData.setValue(ApiResult.success(r.body()));
+                                } else {
+                                    resultLiveData.setValue(ApiResult.error(ApiErrorParser.parse(r)));
+                                }
+                            }
+
+                            @Override
+                            public void onFailure(@NonNull Call<UserResource> c, @NonNull Throwable t) {
+                                resultLiveData.setValue(ApiResult.error(ApiErrorParser.parseThrowable(t)));
+                            }
+                        });
+                    }
+                } else {
+                    resultLiveData.setValue(ApiResult.error(ApiErrorParser.parse(response)));
+                }
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<AuthResponse> call, @NonNull Throwable t) {
                 resultLiveData.setValue(ApiResult.error(ApiErrorParser.parseThrowable(t)));
             }
         });

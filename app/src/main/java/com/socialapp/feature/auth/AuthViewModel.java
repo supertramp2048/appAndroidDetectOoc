@@ -60,6 +60,10 @@ public class AuthViewModel extends ViewModel {
         return repository.sendEmailVerification();
     }
 
+    public LiveData<ApiResult<UserResource>> verifyEmailOtp(@NonNull String otp) {
+        return repository.verifyEmailOtp(otp);
+    }
+
     public LiveData<ApiResult<UserResource>> refreshUser() {
         return repository.refreshUser();
     }

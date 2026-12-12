@@ -24,8 +24,10 @@ import com.google.gson.Gson;
 import com.socialapp.MyApplication;
 import com.socialapp.core.di.AppContainer;
 import com.socialapp.core.navigation.Navigator;
+import com.socialapp.core.network.AppError;
 import com.socialapp.core.network.dto.CategoryResource;
 import com.socialapp.core.network.dto.PostResource;
+import com.socialapp.core.security.InvisibleCaptchaBottomSheet;
 import com.socialapp.core.ui.ConfirmDialog;
 import com.socialapp.core.ui.blocks.editor.EditorWebViewPool;
 import com.socialapp.core.ui.blocks.editor.WebAppInterfaceProxy;
@@ -340,16 +342,28 @@ public class ComposeActivity extends AppCompatActivity {
                 return;
             }
 
-            viewModel.submitPost().observe(ComposeActivity.this, result -> {
-                if (result != null && result.isSuccess() && result.data != null) {
-                    viewModel.clearDraft(ComposeActivity.this);
-                    Toast.makeText(ComposeActivity.this, viewModel.getPostId() > 0 ? "Đã cập nhật bài viết" : "Đã đăng bài viết mới", Toast.LENGTH_SHORT).show();
-                    Navigator.navigateToPostDetail(ComposeActivity.this, result.data.id);
-                    finish();
-                } else if (result != null && result.isError()) {
+            submitPostRequest();
+        });
+    }
+
+    private void submitPostRequest() {
+        viewModel.submitPost().observe(ComposeActivity.this, result -> {
+            if (result != null && result.isSuccess() && result.data != null) {
+                viewModel.clearDraft(ComposeActivity.this);
+                Toast.makeText(ComposeActivity.this, viewModel.getPostId() > 0 ? "Đã cập nhật bài viết" : "Đã đăng bài viết mới", Toast.LENGTH_SHORT).show();
+                Navigator.navigateToPostDetail(ComposeActivity.this, result.data.id);
+                finish();
+            } else if (result != null && result.isError()) {
+                if (result.error != null && result.error.getType() == AppError.ErrorType.CAPTCHA_REQUIRED) {
+                    InvisibleCaptchaBottomSheet.showAndRetry(
+                            getSupportFragmentManager(),
+                            this::submitPostRequest,
+                            err -> Toast.makeText(ComposeActivity.this, "Xác minh CAPTCHA thất bại: " + err, Toast.LENGTH_SHORT).show()
+                    );
+                } else {
                     Toast.makeText(ComposeActivity.this, result.error != null ? result.error.getMessage() : "Lỗi đăng bài", Toast.LENGTH_SHORT).show();
                 }
-            });
+            }
         });
     }
 

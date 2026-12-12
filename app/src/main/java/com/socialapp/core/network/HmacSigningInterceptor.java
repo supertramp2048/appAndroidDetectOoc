@@ -136,6 +136,50 @@ public class HmacSigningInterceptor implements Interceptor {
     }
 
     @NonNull
+    public HmacSigningInterceptor asAppModeInterceptor() {
+        return new HmacSigningInterceptor(null, this.appKey, this.clockSync);
+    }
+
+    @NonNull
+    public Request signForRetry(@NonNull Request request) throws IOException {
+        String mode;
+        String signingKey;
+        if (hasBearerAuthorization(request)) {
+            String sessionSigningKey = sessionManager != null ? sessionManager.getSigningKey() : null;
+            if (sessionSigningKey == null || sessionSigningKey.isEmpty()) {
+                return request.newBuilder()
+                        .removeHeader(HEADER_VERSION)
+                        .removeHeader(HEADER_MODE)
+                        .removeHeader(HEADER_TIMESTAMP)
+                        .removeHeader(HEADER_NONCE)
+                        .removeHeader(HEADER_CONTENT_SHA256)
+                        .removeHeader(HEADER_SIGNATURE)
+                        .build();
+            }
+            mode = "session";
+            signingKey = sessionSigningKey;
+        } else {
+            if (appKey.isEmpty()) {
+                return request;
+            }
+            mode = "app";
+            signingKey = appKey;
+        }
+
+        String contentDigest = HmacSigner.computeContentDigest(request.body());
+        String canonicalPath = HmacSigner.canonicalPath(request.url());
+        String canonicalQuery = HmacSigner.canonicalQuery(request.url());
+        return buildSignedRequest(
+                request,
+                canonicalPath,
+                canonicalQuery,
+                contentDigest,
+                mode,
+                signingKey
+        );
+    }
+
+    @NonNull
     private Request buildSignedRequest(
             @NonNull Request baseRequest,
             @NonNull String canonicalPath,

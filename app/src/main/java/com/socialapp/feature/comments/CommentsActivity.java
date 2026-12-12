@@ -18,7 +18,9 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.socialapp.MyApplication;
 import com.socialapp.core.navigation.Navigator;
+import com.socialapp.core.network.AppError;
 import com.socialapp.core.network.dto.CommentResource;
+import com.socialapp.core.security.InvisibleCaptchaBottomSheet;
 import com.socialapp.core.network.dto.UserResource;
 import com.socialapp.core.pagination.PageLoader;
 import com.socialapp.core.session.SessionManager;
@@ -160,7 +162,10 @@ public class CommentsActivity extends AppCompatActivity {
         }
 
         hideSoftKeyboard(binding.commentInputEditText);
+        sendCommentRequest(content);
+    }
 
+    private void sendCommentRequest(@NonNull String content) {
         viewModel.createComment(content).observe(this, result -> {
             if (result != null && result.isSuccess() && result.data != null) {
                 Toast.makeText(this, "Đã gửi bình luận", Toast.LENGTH_SHORT).show();
@@ -176,7 +181,15 @@ public class CommentsActivity extends AppCompatActivity {
                 binding.commentsEmptyState.setVisibility(View.GONE);
                 binding.commentsRecyclerView.setVisibility(View.VISIBLE);
             } else if (result != null && result.isError()) {
-                Toast.makeText(this, result.error != null ? result.error.getMessage() : "Không thể gửi bình luận", Toast.LENGTH_SHORT).show();
+                if (result.error != null && result.error.getType() == AppError.ErrorType.CAPTCHA_REQUIRED) {
+                    InvisibleCaptchaBottomSheet.showAndRetry(
+                            getSupportFragmentManager(),
+                            () -> sendCommentRequest(content),
+                            err -> Toast.makeText(this, "Xác minh CAPTCHA thất bại: " + err, Toast.LENGTH_SHORT).show()
+                    );
+                } else {
+                    Toast.makeText(this, result.error != null ? result.error.getMessage() : "Không thể gửi bình luận", Toast.LENGTH_SHORT).show();
+                }
             }
         });
     }

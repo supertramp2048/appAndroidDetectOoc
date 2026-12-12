@@ -44,10 +44,22 @@ public final class ApiErrorParser {
             }
         }
 
+        String serverCode = errorResponse != null ? errorResponse.code : null;
+        if ("CAPTCHA_REQUIRED".equals(serverCode) || code == 428) {
+            return AppError.captchaRequired(
+                    serverMessage,
+                    errorResponse != null ? errorResponse.provider : null,
+                    errorResponse != null ? errorResponse.siteKey : null
+            );
+        }
+
         switch (code) {
             case 401:
                 return AppError.unauthorized(serverMessage);
             case 403:
+                if ("DEVICE_BANNED".equals(serverCode)) {
+                    return AppError.deviceBanned(serverMessage, errorResponse != null ? errorResponse.bannedUntil : null);
+                }
                 return AppError.forbidden(serverMessage);
             case 404:
                 return AppError.notFound(serverMessage);
@@ -55,7 +67,19 @@ public final class ApiErrorParser {
                 return AppError.validation(code, serverMessage,
                         errorResponse != null ? errorResponse.errors : null);
             case 429:
-                return AppError.tooManyRequests(serverMessage);
+                int retryAfter = 0;
+                if (errorResponse != null && errorResponse.retryAfter != null) {
+                    retryAfter = errorResponse.retryAfter;
+                } else {
+                    String retryHeader = response.headers().get("Retry-After");
+                    if (retryHeader != null) {
+                        try {
+                            retryAfter = Integer.parseInt(retryHeader.trim());
+                        } catch (NumberFormatException ignored) {
+                        }
+                    }
+                }
+                return AppError.tooManyRequests(serverMessage, retryAfter);
             default:
                 if (code >= 500) {
                     return AppError.serverError(code, serverMessage);
