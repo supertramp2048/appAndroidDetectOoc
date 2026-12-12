@@ -15,6 +15,13 @@ def toBuildConfigString = { String value ->
 
 def pusherAppKey = localProps.getProperty('PUSHER_APP_KEY', '')
 def pusherAppCluster = localProps.getProperty('PUSHER_APP_CLUSTER', 'ap1')
+def defaultHmacAppKey = 'socialapp-v1-app-hmac-key-9f3c7e2a8b1d4065e7a9c2f4810d6b3e'
+def hmacAppKey = project.hasProperty('HMAC_APP_KEY')
+        ? project.property('HMAC_APP_KEY').toString()
+        : localProps.getProperty('HMAC_APP_KEY', defaultHmacAppKey)
+if (hmacAppKey == null || hmacAppKey.trim().isEmpty()) {
+    hmacAppKey = defaultHmacAppKey
+}
 
 android {
     namespace 'com.socialapp'
@@ -31,6 +38,7 @@ android {
         buildConfigField "String", "FACTCHECK_BASE_URL", '"https://kiendao744-backend-ooc.hf.space/api/v1/"'
         buildConfigField "String", "PUSHER_APP_KEY", toBuildConfigString(pusherAppKey)
         buildConfigField "String", "PUSHER_APP_CLUSTER", toBuildConfigString(pusherAppCluster)
+        buildConfigField "String", "HMAC_APP_KEY", toBuildConfigString(hmacAppKey)
     }
 
     buildTypes {

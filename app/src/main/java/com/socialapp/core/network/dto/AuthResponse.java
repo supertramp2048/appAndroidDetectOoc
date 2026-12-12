@@ -9,6 +9,10 @@ public class AuthResponse {
     @Nullable
     public String token;
 
+    @SerializedName("signing_key")
+    @Nullable
+    public String signingKey;
+
     @SerializedName("user")
     @Nullable
     public UserResource user;

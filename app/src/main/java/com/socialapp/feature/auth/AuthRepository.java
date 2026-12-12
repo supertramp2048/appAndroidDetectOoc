@@ -114,7 +114,7 @@ public class AuthRepository {
         boolean usedRecoveryCode = Boolean.TRUE.equals(authResponse.usedRecoveryCode);
         Integer recoveryRemaining = authResponse.recoveryCodesRemaining;
 
-        sessionManager.saveSession(authResponse.token, user);
+        sessionManager.saveSession(authResponse.token, user, authResponse.signingKey);
 
         // Fetch full user details from /api/user in background
         apiService.getCurrentUser().enqueue(new Callback<UserResource>() {
@@ -164,7 +164,7 @@ public class AuthRepository {
                                 user.email = email;
                             }
 
-                            sessionManager.saveSession(authResponse.token, user);
+                            sessionManager.saveSession(authResponse.token, user, authResponse.signingKey);
                             resultLiveData.setValue(ApiResult.success(user));
                         } else {
                             resultLiveData.setValue(ApiResult.error(ApiErrorParser.parse(response)));

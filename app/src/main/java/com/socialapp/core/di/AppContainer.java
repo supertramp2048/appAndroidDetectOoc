@@ -7,10 +7,12 @@ import androidx.annotation.NonNull;
 import com.socialapp.BuildConfig;
 import com.socialapp.core.network.AuthInterceptor;
 import com.socialapp.core.network.FactCheckApiService;
+import com.socialapp.core.network.HmacSigningInterceptor;
 import com.socialapp.core.network.SocialAppApiService;
 import com.socialapp.core.prefetch.PrefetchCache;
 import com.socialapp.core.prefetch.PrefetchEngine;
 import com.socialapp.core.realtime.PusherManager;
+import com.socialapp.core.security.HmacClockSync;
 import com.socialapp.core.security.KeystoreHelper;
 import com.socialapp.core.session.SessionManager;
 import com.socialapp.core.ui.blocks.adapter.BlockWarmupEngine;
@@ -33,6 +35,7 @@ public class AppContainer {
     private final Context applicationContext;
     private final KeystoreHelper keystoreHelper;
     private final SessionManager sessionManager;
+    private final HmacClockSync hmacClockSync;
     private final PrefetchCache prefetchCache;
     private final PrefetchEngine prefetchEngine;
 
@@ -62,6 +65,7 @@ public class AppContainer {
 
         this.keystoreHelper = new KeystoreHelper(this.applicationContext);
         this.sessionManager = new SessionManager(this.applicationContext, this.keystoreHelper);
+        this.hmacClockSync = new HmacClockSync();
         this.prefetchCache = new PrefetchCache();
         this.prefetchEngine = new PrefetchEngine(this.applicationContext, this.prefetchCache);
 
@@ -75,6 +79,11 @@ public class AppContainer {
 
         this.socialAppOkHttpClient = new OkHttpClient.Builder()
                 .addInterceptor(new AuthInterceptor(this.sessionManager))
+                .addInterceptor(new HmacSigningInterceptor(
+                        this.sessionManager,
+                        BuildConfig.HMAC_APP_KEY,
+                        this.hmacClockSync
+                ))
                 .connectTimeout(60, TimeUnit.SECONDS)
                 .readTimeout(60, TimeUnit.SECONDS)
                 .writeTimeout(60, TimeUnit.SECONDS)
