@@ -21,6 +21,7 @@ public class SessionManager {
     private static final String TAG = "SessionManager";
     private static final String PREF_NAME = "SocialAppSession";
     private static final String KEY_TOKEN = "encrypted_token";
+    private static final String KEY_REFRESH_TOKEN = "encrypted_refresh_token";
     private static final String KEY_USER = "encrypted_user";
 
     public static class SessionState {
@@ -44,6 +45,7 @@ public class SessionManager {
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     private String cachedToken;
+    private String cachedRefreshToken;
     private UserResource cachedUser;
 
     public SessionManager(@NonNull Context context, @NonNull KeystoreHelper keystoreHelper) {
@@ -55,16 +57,20 @@ public class SessionManager {
 
     private synchronized void loadSession() {
         String encryptedToken = prefs.getString(KEY_TOKEN, null);
+        String encryptedRefresh = prefs.getString(KEY_REFRESH_TOKEN, null);
         String encryptedUser = prefs.getString(KEY_USER, null);
 
         this.cachedToken = keystoreHelper.decrypt(encryptedToken);
         if (encryptedToken != null && this.cachedToken == null) {
             Log.w(TAG, "Failed to decrypt persisted session token; clearing stale entry.");
-            prefs.edit().remove(KEY_TOKEN).remove(KEY_USER).apply();
+            prefs.edit().remove(KEY_TOKEN).remove(KEY_REFRESH_TOKEN).remove(KEY_USER).apply();
+            this.cachedRefreshToken = null;
             this.cachedUser = null;
             notifySessionChange();
             return;
         }
+
+        this.cachedRefreshToken = keystoreHelper.decrypt(encryptedRefresh);
 
         String userJson = keystoreHelper.decrypt(encryptedUser);
 
@@ -82,14 +88,27 @@ public class SessionManager {
     }
 
     public synchronized void saveSession(@NonNull String token, @NonNull UserResource user) {
-        this.cachedToken = token;
+        saveSession(token, null, user);
+    }
+
+    public synchronized void saveSession(@NonNull String accessToken, @Nullable String refreshToken, @NonNull UserResource user) {
+        this.cachedToken = accessToken;
+        this.cachedRefreshToken = refreshToken;
         this.cachedUser = user;
 
-        String encryptedToken = keystoreHelper.encrypt(token);
+        String encryptedToken = keystoreHelper.encrypt(accessToken);
+        String encryptedRefresh = (refreshToken != null && !refreshToken.trim().isEmpty())
+                ? keystoreHelper.encrypt(refreshToken)
+                : null;
         String encryptedUser = keystoreHelper.encrypt(gson.toJson(user));
 
         if (encryptedToken != null) {
             SharedPreferences.Editor editor = prefs.edit().putString(KEY_TOKEN, encryptedToken);
+            if (encryptedRefresh != null) {
+                editor.putString(KEY_REFRESH_TOKEN, encryptedRefresh);
+            } else {
+                editor.remove(KEY_REFRESH_TOKEN);
+            }
             if (encryptedUser != null) {
                 editor.putString(KEY_USER, encryptedUser);
             } else {
@@ -98,9 +117,29 @@ public class SessionManager {
             editor.apply();
         } else {
             Log.w(TAG, "Keystore encryption failed; keeping session in memory only (not written to disk).");
-            prefs.edit().remove(KEY_TOKEN).remove(KEY_USER).apply();
+            prefs.edit().remove(KEY_TOKEN).remove(KEY_REFRESH_TOKEN).remove(KEY_USER).apply();
         }
 
+        notifySessionChange();
+    }
+
+    public synchronized void updateTokens(@NonNull String accessToken, @Nullable String refreshToken) {
+        this.cachedToken = accessToken;
+        if (refreshToken != null && !refreshToken.trim().isEmpty()) {
+            this.cachedRefreshToken = refreshToken;
+        }
+
+        String encryptedToken = keystoreHelper.encrypt(accessToken);
+        if (encryptedToken != null) {
+            SharedPreferences.Editor editor = prefs.edit().putString(KEY_TOKEN, encryptedToken);
+            if (this.cachedRefreshToken != null && !this.cachedRefreshToken.trim().isEmpty()) {
+                String encryptedRefresh = keystoreHelper.encrypt(this.cachedRefreshToken);
+                if (encryptedRefresh != null) {
+                    editor.putString(KEY_REFRESH_TOKEN, encryptedRefresh);
+                }
+            }
+            editor.apply();
+        }
         notifySessionChange();
     }
 
@@ -115,10 +154,12 @@ public class SessionManager {
 
     public synchronized void logout() {
         this.cachedToken = null;
+        this.cachedRefreshToken = null;
         this.cachedUser = null;
 
         prefs.edit()
                 .remove(KEY_TOKEN)
+                .remove(KEY_REFRESH_TOKEN)
                 .remove(KEY_USER)
                 .apply();
 
@@ -159,6 +200,11 @@ public class SessionManager {
     @Nullable
     public synchronized String getAuthToken() {
         return cachedToken;
+    }
+
+    @Nullable
+    public synchronized String getRefreshToken() {
+        return cachedRefreshToken;
     }
 
     @Nullable

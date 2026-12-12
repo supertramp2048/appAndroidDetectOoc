@@ -18,7 +18,9 @@ import com.socialapp.MyApplication;
 import com.socialapp.R;
 import com.socialapp.core.di.AppContainer;
 import com.socialapp.core.navigation.Navigator;
+import com.socialapp.core.network.dto.UserResource;
 import com.socialapp.core.session.SessionManager;
+import com.socialapp.feature.auth.AuthRepository;
 import com.socialapp.core.ui.RequireLoginBottomSheet;
 import com.socialapp.core.ui.blocks.adapter.HighRefreshRateHelper;
 import com.socialapp.databinding.ActivityHomeBinding;
@@ -79,7 +81,12 @@ public class HomeActivity extends AppCompatActivity {
 
         binding.fabCreatePost.setOnClickListener(v -> {
             if (sessionManager.isLoggedIn()) {
-                Navigator.navigateToCreatePost(this, null, null, null);
+                UserResource currentUser = sessionManager.getCurrentUser();
+                if (currentUser != null && !currentUser.isEmailVerified()) {
+                    showEmailVerificationRequiredDialog();
+                } else {
+                    Navigator.navigateToCreatePost(this, null, null, null);
+                }
             } else {
                 RequireLoginBottomSheet bottomSheet = RequireLoginBottomSheet.newInstance();
                 bottomSheet.setOnLoginClickListener(() -> Navigator.navigateTo(this, Navigator.ROUTE_LOGIN));
@@ -102,6 +109,60 @@ public class HomeActivity extends AppCompatActivity {
                     FeedAdapter.preallocateAdHolders(this, container.getUnifiedBlockViewPool(), 2);
                 }
         );
+    }
+
+    private void showEmailVerificationRequiredDialog() {
+        AuthRepository authRepository = new AuthRepository(
+                MyApplication.getAppContainer(this).getSocialAppApiService(),
+                sessionManager
+        );
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Cần xác thực Email")
+                .setMessage("Vui lòng xác thực địa chỉ email bằng mã OTP (hiệu lực 4 phút) trước khi đăng bài hoặc nhắn tin.")
+                .setPositiveButton("Gửi mã OTP", (d, w) -> authRepository.sendEmailVerification().observe(this, res -> {
+                    if (res != null && res.isSuccess()) {
+                        android.widget.Toast.makeText(this, res.data != null ? res.data : "Đã gửi mã OTP.", android.widget.Toast.LENGTH_SHORT).show();
+                        showEnterOtpDialog(authRepository);
+                    } else if (res != null && res.isError() && res.error != null) {
+                        android.widget.Toast.makeText(this, res.error.getMessage(), android.widget.Toast.LENGTH_SHORT).show();
+                    }
+                }))
+                .setNeutralButton("Nhập OTP", (d, w) -> showEnterOtpDialog(authRepository))
+                .setNegativeButton("Đóng", null)
+                .show();
+    }
+
+    private void showEnterOtpDialog(@NonNull AuthRepository authRepository) {
+        android.widget.EditText otpInput = new android.widget.EditText(this);
+        otpInput.setHint("Nhập mã OTP 6 chữ số");
+        otpInput.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        otpInput.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(6)});
+        int pad = (int) (16 * getResources().getDisplayMetrics().density);
+        android.widget.FrameLayout container = new android.widget.FrameLayout(this);
+        container.setPadding(pad, pad / 2, pad, 0);
+        container.addView(otpInput);
+
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Nhập mã OTP")
+                .setMessage("Nhập mã OTP 6 chữ số từ email của bạn (hiệu lực 4 phút):")
+                .setView(container)
+                .setPositiveButton("Xác nhận", (d, w) -> {
+                    String otp = otpInput.getText() != null ? otpInput.getText().toString().trim() : "";
+                    if (otp.length() != 6) {
+                        android.widget.Toast.makeText(this, "Vui lòng nhập đủ 6 chữ số OTP.", android.widget.Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    authRepository.verifyEmailOtp(otp).observe(this, res -> {
+                        if (res != null && res.isSuccess()) {
+                            android.widget.Toast.makeText(this, "Email đã được xác thực!", android.widget.Toast.LENGTH_SHORT).show();
+                            Navigator.navigateToCreatePost(this, null, null, null);
+                        } else if (res != null && res.isError() && res.error != null) {
+                            android.widget.Toast.makeText(this, res.error.getMessage(), android.widget.Toast.LENGTH_SHORT).show();
+                        }
+                    });
+                })
+                .setNegativeButton("Hủy", null)
+                .show();
     }
 
     @Override

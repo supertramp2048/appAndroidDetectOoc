@@ -8,9 +8,11 @@ import com.socialapp.BuildConfig;
 import com.socialapp.core.network.AuthInterceptor;
 import com.socialapp.core.network.FactCheckApiService;
 import com.socialapp.core.network.SocialAppApiService;
+import com.socialapp.core.network.TokenAuthenticator;
 import com.socialapp.core.prefetch.PrefetchCache;
 import com.socialapp.core.prefetch.PrefetchEngine;
 import com.socialapp.core.realtime.PusherManager;
+import com.socialapp.core.security.DeviceIdProvider;
 import com.socialapp.core.security.KeystoreHelper;
 import com.socialapp.core.session.SessionManager;
 import com.socialapp.core.ui.blocks.adapter.BlockWarmupEngine;
@@ -32,6 +34,7 @@ public class AppContainer {
 
     private final Context applicationContext;
     private final KeystoreHelper keystoreHelper;
+    private final DeviceIdProvider deviceIdProvider;
     private final SessionManager sessionManager;
     private final PrefetchCache prefetchCache;
     private final PrefetchEngine prefetchEngine;
@@ -61,6 +64,7 @@ public class AppContainer {
         this.applicationContext = context.getApplicationContext();
 
         this.keystoreHelper = new KeystoreHelper(this.applicationContext);
+        this.deviceIdProvider = new DeviceIdProvider(this.applicationContext, this.keystoreHelper);
         this.sessionManager = new SessionManager(this.applicationContext, this.keystoreHelper);
         this.prefetchCache = new PrefetchCache();
         this.prefetchEngine = new PrefetchEngine(this.applicationContext, this.prefetchCache);
@@ -73,8 +77,11 @@ public class AppContainer {
         this.articleAstCache = new ArticleAstCache();
         this.editorWebViewPool = new EditorWebViewPool(this.applicationContext);
 
+        String baseUrl = BuildConfig.BASE_URL.endsWith("/") ? BuildConfig.BASE_URL : BuildConfig.BASE_URL + "/";
+
         this.socialAppOkHttpClient = new OkHttpClient.Builder()
-                .addInterceptor(new AuthInterceptor(this.sessionManager))
+                .addInterceptor(new AuthInterceptor(this.sessionManager, this.deviceIdProvider))
+                .authenticator(new TokenAuthenticator(this.sessionManager, this.deviceIdProvider, baseUrl))
                 .connectTimeout(60, TimeUnit.SECONDS)
                 .readTimeout(60, TimeUnit.SECONDS)
                 .writeTimeout(60, TimeUnit.SECONDS)
@@ -86,7 +93,6 @@ public class AppContainer {
                 .writeTimeout(60, TimeUnit.SECONDS)
                 .build();
 
-        String baseUrl = BuildConfig.BASE_URL.endsWith("/") ? BuildConfig.BASE_URL : BuildConfig.BASE_URL + "/";
         this.socialAppRetrofit = new Retrofit.Builder()
                 .baseUrl(baseUrl)
                 .client(this.socialAppOkHttpClient)
@@ -125,6 +131,10 @@ public class AppContainer {
 
     public KeystoreHelper getKeystoreHelper() {
         return keystoreHelper;
+    }
+
+    public DeviceIdProvider getDeviceIdProvider() {
+        return deviceIdProvider;
     }
 
     public SessionManager getSessionManager() {

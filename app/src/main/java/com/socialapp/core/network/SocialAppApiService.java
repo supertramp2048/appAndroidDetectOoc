@@ -14,6 +14,7 @@ import com.socialapp.core.network.dto.PostDetailResponse;
 import com.socialapp.core.network.dto.PostListResponse;
 import com.socialapp.core.network.dto.ProfileDetailResponse;
 import com.socialapp.core.network.dto.ProfileResource;
+import com.socialapp.core.network.dto.RefreshTokenRequest;
 import com.socialapp.core.network.dto.RegisterRequest;
 import com.socialapp.core.network.dto.ReportRequest;
 import com.socialapp.core.network.dto.SendMessageRequest;
@@ -64,6 +65,15 @@ public interface SocialAppApiService {
 
     @POST("api/logout")
     Call<ResponseBody> logout();
+
+    @POST("api/auth/refresh")
+    Call<AuthResponse> refreshToken(@Body RefreshTokenRequest request);
+
+    @POST("api/email/otp/send")
+    Call<ResponseBody> sendEmailOtp();
+
+    @POST("api/email/otp/verify")
+    Call<AuthResponse> verifyEmailOtp(@Body Map<String, String> body);
 
     @GET("api/user")
     Call<UserResource> getCurrentUser();
