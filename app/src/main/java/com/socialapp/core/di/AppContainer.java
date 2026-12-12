@@ -16,6 +16,9 @@ import com.socialapp.core.realtime.PusherManager;
 import com.socialapp.core.security.DeviceIdProvider;
 import com.socialapp.core.security.HmacClockSync;
 import com.socialapp.core.security.KeystoreHelper;
+import com.socialapp.core.security.deeplink.DeepLinkSecurityValidator;
+import com.socialapp.core.security.exif.ImageSanitizer;
+import com.socialapp.core.security.moderation.ContentModerationPipeline;
 import com.socialapp.core.session.SessionManager;
 import com.socialapp.core.ui.blocks.adapter.BlockWarmupEngine;
 import com.socialapp.core.ui.blocks.adapter.UnifiedBlockViewPool;
@@ -37,6 +40,9 @@ public class AppContainer {
     private final Context applicationContext;
     private final KeystoreHelper keystoreHelper;
     private final DeviceIdProvider deviceIdProvider;
+    private final DeepLinkSecurityValidator deepLinkSecurityValidator;
+    private final ContentModerationPipeline contentModerationPipeline;
+    private final ImageSanitizer imageSanitizer;
     private final SessionManager sessionManager;
     private final HmacClockSync hmacClockSync;
     private final PrefetchCache prefetchCache;
@@ -68,6 +74,9 @@ public class AppContainer {
 
         this.keystoreHelper = new KeystoreHelper(this.applicationContext);
         this.deviceIdProvider = new DeviceIdProvider(this.applicationContext, this.keystoreHelper);
+        this.deepLinkSecurityValidator = new DeepLinkSecurityValidator(extractHost(BuildConfig.BASE_URL));
+        this.contentModerationPipeline = new ContentModerationPipeline();
+        this.imageSanitizer = new ImageSanitizer();
         this.sessionManager = new SessionManager(this.applicationContext, this.keystoreHelper);
         this.hmacClockSync = new HmacClockSync();
         this.prefetchCache = new PrefetchCache();
@@ -151,6 +160,30 @@ public class AppContainer {
 
     public DeviceIdProvider getDeviceIdProvider() {
         return deviceIdProvider;
+    }
+
+    @NonNull
+    public DeepLinkSecurityValidator getDeepLinkSecurityValidator() {
+        return deepLinkSecurityValidator;
+    }
+
+    @NonNull
+    public ContentModerationPipeline getContentModerationPipeline() {
+        return contentModerationPipeline;
+    }
+
+    @NonNull
+    public ImageSanitizer getImageSanitizer() {
+        return imageSanitizer;
+    }
+
+    @androidx.annotation.Nullable
+    private static String extractHost(@NonNull String url) {
+        try {
+            return java.net.URI.create(url).getHost();
+        } catch (Exception ignored) {
+            return null;
+        }
     }
 
     public SessionManager getSessionManager() {

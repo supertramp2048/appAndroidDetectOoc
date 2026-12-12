@@ -100,7 +100,14 @@ public class ComposeRepository {
             public void onResponse(@NonNull Call<PostDetailResponse> call, @NonNull Response<PostDetailResponse> response) {
                 if (response.isSuccessful() && response.body() != null) {
                     if (response.body().data != null) {
+                        if (response.code() == 202 && response.body().data.moderationStatus == null) {
+                            response.body().data.moderationStatus = "pending_review";
+                        }
                         resultLiveData.setValue(ApiResult.success(response.body().data));
+                    } else if (response.code() == 202) {
+                        PostResource pendingPost = new PostResource();
+                        pendingPost.moderationStatus = "pending_review";
+                        resultLiveData.setValue(ApiResult.success(pendingPost));
                     } else if (response.body().message != null && !response.body().message.trim().isEmpty()) {
                         resultLiveData.setValue(ApiResult.error(AppError.unknown(200, response.body().message)));
                     } else {
@@ -140,7 +147,14 @@ public class ComposeRepository {
             public void onResponse(@NonNull Call<PostDetailResponse> call, @NonNull Response<PostDetailResponse> response) {
                 if (response.isSuccessful() && response.body() != null) {
                     if (response.body().data != null) {
+                        if (response.code() == 202 && response.body().data.moderationStatus == null) {
+                            response.body().data.moderationStatus = "pending_review";
+                        }
                         resultLiveData.setValue(ApiResult.success(response.body().data));
+                    } else if (response.code() == 202) {
+                        PostResource pendingPost = new PostResource();
+                        pendingPost.moderationStatus = "pending_review";
+                        resultLiveData.setValue(ApiResult.success(pendingPost));
                     } else if (response.body().message != null && !response.body().message.trim().isEmpty()) {
                         resultLiveData.setValue(ApiResult.error(AppError.unknown(200, response.body().message)));
                     } else {

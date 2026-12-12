@@ -47,4 +47,7 @@ public class PostResource {
 
     @SerializedName("is_following_author")
     public boolean isFollowingAuthor;
+
+    @SerializedName("moderation_status")
+    public String moderationStatus;
 }

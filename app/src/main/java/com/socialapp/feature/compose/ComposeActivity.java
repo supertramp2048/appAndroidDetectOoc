@@ -28,14 +28,20 @@ import com.socialapp.core.network.AppError;
 import com.socialapp.core.network.dto.CategoryResource;
 import com.socialapp.core.network.dto.PostResource;
 import com.socialapp.core.security.InvisibleCaptchaBottomSheet;
+import com.socialapp.core.security.deeplink.DeepLinkSecurityValidator;
+import com.socialapp.core.security.deeplink.LinkValidationResult;
+import com.socialapp.core.security.exif.ImageSanitizer;
+import com.socialapp.core.security.exif.SanitizeConfig;
+import com.socialapp.core.security.exif.SanitizedImageResult;
+import com.socialapp.core.security.moderation.ContentModerationPipeline;
+import com.socialapp.core.security.moderation.HtmlInputSanitizer;
+import com.socialapp.core.security.moderation.ModerationResult;
 import com.socialapp.core.ui.ConfirmDialog;
 import com.socialapp.core.ui.blocks.editor.EditorWebViewPool;
 import com.socialapp.core.ui.blocks.editor.WebAppInterfaceProxy;
 import com.socialapp.databinding.ActivityComposeBinding;
 
 import java.io.File;
-import java.io.FileOutputStream;
-import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -53,12 +59,16 @@ public class ComposeActivity extends AppCompatActivity {
     private ActivityComposeBinding binding;
     private ComposeViewModel viewModel;
     private EditorWebViewPool editorWebViewPool;
+    private DeepLinkSecurityValidator deepLinkValidator;
+    private ContentModerationPipeline moderationPipeline;
+    private ImageSanitizer imageSanitizer;
     @Nullable
     private EditorWebViewPool.EditorHandle editorHandle;
 
     private List<CategoryResource> categoryList = new ArrayList<>();
     private boolean isInlineImagePick = false;
     private boolean isEditorLoaded = false;
+    private boolean isSubmitting = false;
 
     private final ActivityResultLauncher<String> imagePickerLauncher = registerForActivityResult(
             new ActivityResultContracts.GetContent(),
@@ -77,6 +87,9 @@ public class ComposeActivity extends AppCompatActivity {
 
         AppContainer container = MyApplication.getAppContainer(this);
         editorWebViewPool = container.getEditorWebViewPool();
+        deepLinkValidator = container.getDeepLinkSecurityValidator();
+        moderationPipeline = container.getContentModerationPipeline();
+        imageSanitizer = container.getImageSanitizer();
 
         ComposeRepository repository = new ComposeRepository(container.getSocialAppApiService());
         viewModel = new ViewModelProvider(this, new ComposeViewModelFactory(repository)).get(ComposeViewModel.class);
@@ -93,7 +106,9 @@ public class ComposeActivity extends AppCompatActivity {
             if (prefillTitle != null || prefillImage != null || prefillBody != null) {
                 if (prefillTitle != null) viewModel.setTitle(prefillTitle);
                 if (prefillImage != null) viewModel.setThumbnailUrl(prefillImage);
-                if (prefillBody != null) viewModel.setContentHtml("<p>" + prefillBody + "</p>");
+                if (prefillBody != null) {
+                    viewModel.setContentHtml(HtmlInputSanitizer.escapeToParagraphHtml(prefillBody));
+                }
             } else {
                 viewModel.loadDraft(this);
             }
@@ -253,38 +268,50 @@ public class ComposeActivity extends AppCompatActivity {
     }
 
     private void processPickedImage(@NonNull Uri uri) {
-        try {
-            File cacheFile = new File(getCacheDir(), "upload_" + System.currentTimeMillis() + ".jpg");
-            InputStream inputStream = getContentResolver().openInputStream(uri);
-            FileOutputStream outputStream = new FileOutputStream(cacheFile);
-            byte[] buffer = new byte[1024];
-            int read;
-            while ((read = inputStream.read(buffer)) != -1) {
-                outputStream.write(buffer, 0, read);
-            }
-            outputStream.flush();
-            outputStream.close();
-            inputStream.close();
+        Toast.makeText(this, "Đang xóa siêu dữ liệu EXIF và tải ảnh lên...", Toast.LENGTH_SHORT).show();
 
-            Toast.makeText(this, "Đang tải ảnh lên...", Toast.LENGTH_SHORT).show();
-
-            viewModel.uploadImage(cacheFile).observe(this, result -> {
-                if (result != null && result.isSuccess() && result.data != null) {
-                    String location = result.data;
-                    if (isInlineImagePick) {
-                        insertImageToEditor(location);
-                    } else {
-                        viewModel.setThumbnailUrl(location);
-                        updateThumbnailPreview(location);
-                    }
-                    Toast.makeText(this, "Tải ảnh thành công", Toast.LENGTH_SHORT).show();
-                } else if (result != null && result.isError()) {
-                    Toast.makeText(this, result.error != null ? result.error.getMessage() : "Tải ảnh thất bại", Toast.LENGTH_SHORT).show();
+        imageSanitizer.sanitizeAsync(this, uri, SanitizeConfig.forPostImage(), new ImageSanitizer.SanitizeCallback() {
+            @Override
+            public void onSuccess(@NonNull SanitizedImageResult sanitized) {
+                if (isFinishing() || isDestroyed()) {
+                    imageSanitizer.deleteTempFile(sanitized.cleanFile);
+                    return;
                 }
-            });
-        } catch (Exception e) {
-            Toast.makeText(this, "Lỗi đọc file ảnh: " + e.getMessage(), Toast.LENGTH_SHORT).show();
-        }
+                final File cleanFile = sanitized.cleanFile;
+                viewModel.uploadImage(cleanFile).observe(ComposeActivity.this, result -> {
+                    if (result == null || result.isLoading()) {
+                        return;
+                    }
+                    // Cache Hygiene: xóa file ảnh tạm ngay khi upload kết thúc (dù thành công hay thất bại)
+                    imageSanitizer.deleteTempFile(cleanFile);
+
+                    if (result.isSuccess() && result.data != null) {
+                        String location = result.data;
+                        if (isInlineImagePick) {
+                            insertImageToEditor(location);
+                        } else {
+                            viewModel.setThumbnailUrl(location);
+                            updateThumbnailPreview(location);
+                        }
+                        Toast.makeText(ComposeActivity.this, "Tải ảnh an toàn (đã xóa EXIF) thành công", Toast.LENGTH_SHORT).show();
+                    } else if (result.isError()) {
+                        Toast.makeText(
+                                ComposeActivity.this,
+                                result.error != null ? result.error.getMessage() : "Tải ảnh thất bại",
+                                Toast.LENGTH_SHORT
+                        ).show();
+                    }
+                });
+            }
+
+            @Override
+            public void onError(@NonNull String errorMessage) {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                Toast.makeText(ComposeActivity.this, errorMessage, Toast.LENGTH_LONG).show();
+            }
+        });
     }
 
     private void updateThumbnailPreview(@Nullable String url) {
@@ -309,7 +336,7 @@ public class ComposeActivity extends AppCompatActivity {
     }
 
     private void handleSubmitPost() {
-        if (editorWebViewPool == null || editorHandle == null) {
+        if (isSubmitting || editorWebViewPool == null || editorHandle == null) {
             return;
         }
         editorWebViewPool.evaluateHtml(editorHandle, htmlValue -> {
@@ -327,7 +354,8 @@ public class ComposeActivity extends AppCompatActivity {
             if (html == null) html = "";
             viewModel.setContentHtml(html);
 
-            if (viewModel.getTitle().trim().isEmpty()) {
+            String title = viewModel.getTitle().trim();
+            if (title.isEmpty()) {
                 Toast.makeText(ComposeActivity.this, "Vui lòng nhập tiêu đề bài viết", Toast.LENGTH_SHORT).show();
                 return;
             }
@@ -342,18 +370,52 @@ public class ComposeActivity extends AppCompatActivity {
                 return;
             }
 
+            // [Kỹ thuật 1] Kiểm tra Deep Link & liên kết không an toàn trước khi đăng
+            LinkValidationResult linkResult = deepLinkValidator.scanHtmlLinks(title, html);
+            if (linkResult.hasViolations()) {
+                showSecurityWarningDialog("Liên kết không hợp lệ", linkResult.buildDialogMessage());
+                return;
+            }
+
+            // [Kỹ thuật 2] Kiểm duyệt nội dung trước đăng (HTML Sanitization + Anti-Evasion + Policy/PII)
+            ModerationResult moderationResult = moderationPipeline.inspectBeforeSubmit(title, html);
+            if (moderationResult.isRejected()) {
+                showSecurityWarningDialog("Nội dung vi phạm chính sách", moderationResult.buildDialogMessage());
+                return;
+            }
+            viewModel.setContentHtml(moderationResult.sanitizedHtml);
+
             submitPostRequest();
         });
     }
 
     private void submitPostRequest() {
+        setSubmittingState(true);
         viewModel.submitPost().observe(ComposeActivity.this, result -> {
-            if (result != null && result.isSuccess() && result.data != null) {
+            if (result == null || result.isLoading()) {
+                return;
+            }
+            setSubmittingState(false);
+
+            if (result.isSuccess() && result.data != null) {
                 viewModel.clearDraft(ComposeActivity.this);
-                Toast.makeText(ComposeActivity.this, viewModel.getPostId() > 0 ? "Đã cập nhật bài viết" : "Đã đăng bài viết mới", Toast.LENGTH_SHORT).show();
-                Navigator.navigateToPostDetail(ComposeActivity.this, result.data.id);
-                finish();
-            } else if (result != null && result.isError()) {
+                if ("pending_review".equalsIgnoreCase(result.data.moderationStatus)) {
+                    new AlertDialog.Builder(ComposeActivity.this)
+                            .setTitle("Bài viết đang chờ kiểm duyệt")
+                            .setMessage("Bài viết của bạn đã được tiếp nhận và đang chờ quản trị viên duyệt trước khi hiển thị công khai.")
+                            .setPositiveButton("Đóng", (d, w) -> finish())
+                            .setCancelable(false)
+                            .show();
+                } else {
+                    Toast.makeText(
+                            ComposeActivity.this,
+                            viewModel.getPostId() > 0 ? "Đã cập nhật bài viết" : "Đã đăng bài viết mới",
+                            Toast.LENGTH_SHORT
+                    ).show();
+                    Navigator.navigateToPostDetail(ComposeActivity.this, result.data.id);
+                    finish();
+                }
+            } else if (result.isError()) {
                 if (result.error != null && result.error.getType() == AppError.ErrorType.CAPTCHA_REQUIRED) {
                     InvisibleCaptchaBottomSheet.showAndRetry(
                             getSupportFragmentManager(),
@@ -361,10 +423,36 @@ public class ComposeActivity extends AppCompatActivity {
                             err -> Toast.makeText(ComposeActivity.this, "Xác minh CAPTCHA thất bại: " + err, Toast.LENGTH_SHORT).show()
                     );
                 } else {
-                    Toast.makeText(ComposeActivity.this, result.error != null ? result.error.getMessage() : "Lỗi đăng bài", Toast.LENGTH_SHORT).show();
+                    String serverMsg = moderationPipeline.formatServerModerationError(result.error);
+                    if (result.error != null && result.error.getStatusCode() == 422) {
+                        showSecurityWarningDialog("Bài viết chưa được duyệt", serverMsg + "\n\nBản nháp của bạn vẫn được giữ nguyên.");
+                    } else {
+                        Toast.makeText(ComposeActivity.this, serverMsg, Toast.LENGTH_LONG).show();
+                    }
                 }
             }
         });
+    }
+
+    private void setSubmittingState(boolean submitting) {
+        isSubmitting = submitting;
+        if (binding == null) {
+            return;
+        }
+        binding.btnSubmitPost.setEnabled(!submitting);
+        if (submitting) {
+            binding.btnSubmitPost.setText("Đang kiểm duyệt...");
+        } else {
+            binding.btnSubmitPost.setText(viewModel.getPostId() > 0 ? "Cập nhật" : "Đăng bài");
+        }
+    }
+
+    private void showSecurityWarningDialog(@NonNull String title, @NonNull String message) {
+        new AlertDialog.Builder(this)
+                .setTitle(title)
+                .setMessage(message)
+                .setPositiveButton("Chỉnh sửa lại", null)
+                .show();
     }
 
     private void handleDeletePost() {

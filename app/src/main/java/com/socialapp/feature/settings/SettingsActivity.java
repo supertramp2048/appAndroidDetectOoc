@@ -22,20 +22,22 @@ import com.socialapp.R;
 import com.socialapp.core.navigation.Navigator;
 import com.socialapp.core.network.AppError;
 import com.socialapp.core.network.dto.UserResource;
+import com.socialapp.core.security.exif.ImageSanitizer;
+import com.socialapp.core.security.exif.SanitizeConfig;
+import com.socialapp.core.security.exif.SanitizedImageResult;
 import com.socialapp.core.session.SessionManager;
 import com.socialapp.core.ui.ConfirmDialog;
 import com.socialapp.databinding.ActivitySettingsBinding;
 import com.socialapp.feature.auth.AuthViewModel;
 
 import java.io.File;
-import java.io.FileOutputStream;
-import java.io.InputStream;
 
 public class SettingsActivity extends AppCompatActivity {
 
     private ActivitySettingsBinding binding;
     private SettingsViewModel viewModel;
     private SessionManager sessionManager;
+    private ImageSanitizer imageSanitizer;
 
     private boolean isAvatarPick = true;
 
@@ -55,6 +57,7 @@ public class SettingsActivity extends AppCompatActivity {
         setContentView(binding.getRoot());
 
         sessionManager = MyApplication.getAppContainer(this).getSessionManager();
+        imageSanitizer = MyApplication.getAppContainer(this).getImageSanitizer();
         SettingsRepository repository = new SettingsRepository(
                 MyApplication.getAppContainer(this).getSocialAppApiService(),
                 sessionManager
@@ -315,40 +318,57 @@ public class SettingsActivity extends AppCompatActivity {
     }
 
     private void processPickedImage(@NonNull Uri uri) {
-        try {
-            File cacheFile = new File(getCacheDir(), "upload_" + System.currentTimeMillis() + ".jpg");
-            InputStream inputStream = getContentResolver().openInputStream(uri);
-            FileOutputStream outputStream = new FileOutputStream(cacheFile);
-            byte[] buffer = new byte[1024];
-            int read;
-            while ((read = inputStream.read(buffer)) != -1) {
-                outputStream.write(buffer, 0, read);
-            }
-            outputStream.flush();
-            outputStream.close();
-            inputStream.close();
+        final boolean avatarPick = isAvatarPick;
+        SanitizeConfig config = avatarPick ? SanitizeConfig.forAvatar() : SanitizeConfig.forCoverPhoto();
 
-            Toast.makeText(this, isAvatarPick ? "Đang tải avatar mới..." : "Đang tải ảnh bìa mới...", Toast.LENGTH_SHORT).show();
+        Toast.makeText(
+                this,
+                avatarPick ? "Đang xóa EXIF và tải avatar mới..." : "Đang xóa EXIF và tải ảnh bìa mới...",
+                Toast.LENGTH_SHORT
+        ).show();
 
-            if (isAvatarPick) {
-                viewModel.updateAvatar(cacheFile).observe(this, result -> {
-                    if (result != null && result.isSuccess()) {
-                        Toast.makeText(this, "Cập nhật Avatar thành công!", Toast.LENGTH_SHORT).show();
-                    } else if (result != null && result.isError()) {
-                        Toast.makeText(this, result.error != null ? result.error.getMessage() : "Tải avatar thất bại", Toast.LENGTH_SHORT).show();
-                    }
-                });
-            } else {
-                viewModel.updateCoverPhoto(cacheFile).observe(this, result -> {
-                    if (result != null && result.isSuccess()) {
-                        Toast.makeText(this, "Cập nhật Ảnh bìa thành công!", Toast.LENGTH_SHORT).show();
-                    } else if (result != null && result.isError()) {
-                        Toast.makeText(this, result.error != null ? result.error.getMessage() : "Tải ảnh bìa thất bại", Toast.LENGTH_SHORT).show();
-                    }
-                });
+        imageSanitizer.sanitizeAsync(this, uri, config, new ImageSanitizer.SanitizeCallback() {
+            @Override
+            public void onSuccess(@NonNull SanitizedImageResult sanitized) {
+                if (isFinishing() || isDestroyed()) {
+                    imageSanitizer.deleteTempFile(sanitized.cleanFile);
+                    return;
+                }
+                final File cleanFile = sanitized.cleanFile;
+                if (avatarPick) {
+                    viewModel.updateAvatar(cleanFile).observe(SettingsActivity.this, result -> {
+                        if (result == null || result.isLoading()) {
+                            return;
+                        }
+                        imageSanitizer.deleteTempFile(cleanFile);
+                        if (result.isSuccess()) {
+                            Toast.makeText(SettingsActivity.this, "Cập nhật Avatar an toàn (đã xóa EXIF) thành công!", Toast.LENGTH_SHORT).show();
+                        } else if (result.isError()) {
+                            Toast.makeText(SettingsActivity.this, result.error != null ? result.error.getMessage() : "Tải avatar thất bại", Toast.LENGTH_SHORT).show();
+                        }
+                    });
+                } else {
+                    viewModel.updateCoverPhoto(cleanFile).observe(SettingsActivity.this, result -> {
+                        if (result == null || result.isLoading()) {
+                            return;
+                        }
+                        imageSanitizer.deleteTempFile(cleanFile);
+                        if (result.isSuccess()) {
+                            Toast.makeText(SettingsActivity.this, "Cập nhật Ảnh bìa an toàn (đã xóa EXIF) thành công!", Toast.LENGTH_SHORT).show();
+                        } else if (result.isError()) {
+                            Toast.makeText(SettingsActivity.this, result.error != null ? result.error.getMessage() : "Tải ảnh bìa thất bại", Toast.LENGTH_SHORT).show();
+                        }
+                    });
+                }
             }
-        } catch (Exception e) {
-            Toast.makeText(this, "Lỗi đọc file ảnh: " + e.getMessage(), Toast.LENGTH_SHORT).show();
-        }
+
+            @Override
+            public void onError(@NonNull String errorMessage) {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                Toast.makeText(SettingsActivity.this, errorMessage, Toast.LENGTH_LONG).show();
+            }
+        });
     }
 }
