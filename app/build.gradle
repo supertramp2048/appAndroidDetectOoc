@@ -88,4 +88,10 @@ dependencies {
 
     // QR Code Generation (TOTP Setup)
     implementation libs.zxing.core
+
+    // EXIF Metadata Stripping
+    implementation libs.exifinterface
+
+    // Unit Testing
+    testImplementation libs.junit
 }

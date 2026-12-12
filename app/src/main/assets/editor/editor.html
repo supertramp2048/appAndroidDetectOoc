@@ -113,10 +113,16 @@
         }
 
         function insertLink() {
-            var url = prompt("Nhập liên kết (URL):", "https://");
-            if (url) {
-                execCmd("createLink", url);
+            var url = prompt("Nhập liên kết an toàn (chỉ chấp nhận https://):", "https://");
+            if (!url) {
+                return;
             }
+            var trimmed = url.trim();
+            if (!/^https:\/\/[^\s<>"]+$/.test(trimmed) || /^https:\/\/[^\/]*@/.test(trimmed)) {
+                alert("Liên kết không hợp lệ! Chỉ cho phép đường dẫn https:// an toàn (không chấp nhận Deep Link hay giao thức tùy chỉnh).");
+                return;
+            }
+            execCmd("createLink", trimmed);
         }
 
         function triggerImageUpload() {

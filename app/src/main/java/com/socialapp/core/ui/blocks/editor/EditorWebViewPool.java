@@ -9,6 +9,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.webkit.ValueCallback;
+import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -447,6 +448,8 @@ public class EditorWebViewPool {
             WebSettings settings = webView.getSettings();
             settings.setJavaScriptEnabled(true);
             settings.setAllowFileAccess(true);
+            settings.setAllowFileAccessFromFileURLs(false);
+            settings.setAllowUniversalAccessFromFileURLs(false);
             settings.setDomStorageEnabled(true);
             webView.addJavascriptInterface(proxy, JS_BRIDGE_NAME);
             webView.setWebViewClient(new EditorClient(onPageFinished));
@@ -512,6 +515,15 @@ public class EditorWebViewPool {
 
         EditorClient(@NonNull Runnable onPageFinished) {
             this.onPageFinished = onPageFinished;
+        }
+
+        @Override
+        public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+            if (request == null || request.getUrl() == null) {
+                return true;
+            }
+            // Chỉ cho phép trang editor cục bộ; chặn mọi điều hướng/deep link ngoài WebView soạn thảo
+            return !EDITOR_ASSET_URL.equals(request.getUrl().toString());
         }
 
         @Override

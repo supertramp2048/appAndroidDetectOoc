@@ -9,6 +9,7 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.browser.customtabs.CustomTabsIntent;
 import androidx.lifecycle.ViewModelProvider;
@@ -20,6 +21,8 @@ import com.socialapp.core.di.AppContainer;
 import com.socialapp.core.navigation.Navigator;
 import com.socialapp.core.network.dto.PostResource;
 import com.socialapp.core.network.dto.UserResource;
+import com.socialapp.core.security.deeplink.DeepLinkSecurityValidator;
+import com.socialapp.core.security.deeplink.OpenLinkDecision;
 import com.socialapp.core.session.SessionManager;
 import com.socialapp.core.ui.ReportSheetBottomSheet;
 import com.socialapp.core.ui.blocks.adapter.HighRefreshRateHelper;
@@ -234,24 +237,41 @@ public class PostDetailActivity extends AppCompatActivity {
     }
 
     private void openCustomTab(@NonNull String url) {
-        String trimmed = url.trim();
-        if (trimmed.isEmpty()) {
+        DeepLinkSecurityValidator validator = appContainer.getDeepLinkSecurityValidator();
+        OpenLinkDecision decision = validator.validateForOpen(url);
+
+        if (!decision.allowed || decision.normalizedUrl == null) {
+            String reason = decision.blockReason != null
+                    ? decision.blockReason
+                    : "Liên kết không an toàn đã bị chặn.";
+            Toast.makeText(this, "Đã chặn liên kết: " + reason, Toast.LENGTH_LONG).show();
             return;
         }
-        Uri uri = Uri.parse(trimmed);
-        if (uri.getScheme() == null) {
-            uri = Uri.parse("https://" + trimmed);
+
+        // Điều hướng nội bộ an toàn nếu liên kết trỏ tới chính bài viết trong SocialApp
+        if (decision.isInternalPost && decision.internalPostId > 0) {
+            Navigator.navigateToPostDetail(this, decision.internalPostId);
+            return;
         }
+
+        final Uri safeHttpsUri = Uri.parse(decision.normalizedUrl);
+        final String hostDisplay = decision.targetHost != null ? decision.targetHost : decision.normalizedUrl;
+
+        new AlertDialog.Builder(this)
+                .setTitle("Mở liên kết bên ngoài")
+                .setMessage("Bạn sắp rời SocialApp để truy cập tên miền:\n\n" + hostDisplay + "\n\nBạn có chắc chắn muốn tiếp tục?")
+                .setPositiveButton("Tiếp tục", (dialog, which) -> launchVerifiedCustomTab(safeHttpsUri))
+                .setNegativeButton("Hủy", null)
+                .show();
+    }
+
+    private void launchVerifiedCustomTab(@NonNull Uri safeHttpsUri) {
         try {
             CustomTabsIntent intent = new CustomTabsIntent.Builder().build();
-            intent.launchUrl(this, uri);
+            intent.launchUrl(this, safeHttpsUri);
         } catch (Exception e) {
-            try {
-                Intent intent = new Intent(Intent.ACTION_VIEW, uri);
-                startActivity(intent);
-            } catch (Exception ignored) {
-                Toast.makeText(this, "Không thể mở liên kết", Toast.LENGTH_SHORT).show();
-            }
+            // Không fallback tùy tiện sang Intent.ACTION_VIEW cho scheme lạ; chỉ báo lỗi nếu thiếu trình duyệt hỗ trợ
+            Toast.makeText(this, "Không tìm thấy trình duyệt an toàn hỗ trợ mở liên kết.", Toast.LENGTH_SHORT).show();
         }
     }
 
